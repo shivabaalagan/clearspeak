@@ -93,6 +93,10 @@ body:after{right:-125px;bottom:5%;width:420px;height:420px;background:radial-gra
 @keyframes liquidDrift{0%{transform:translate3d(0,0,0) rotate(0deg) scale(.96)}50%{transform:translate3d(28px,24px,0) rotate(8deg) scale(1.04)}100%{transform:translate3d(-10px,46px,0) rotate(-5deg) scale(1.02)}}
 @media(max-width:700px){body{background-attachment:scroll}.topbar{border-radius:20px;margin:7px 8px}.top-actions{gap:5px}.pill-select{max-width:120px}.top-actions .outline-btn{padding:8px;font-size:10px}.sidebar{background:rgba(245,240,252,.92)}}
 @media(prefers-reduced-motion:reduce){body:before,body:after{animation:none!important}.skill-card,.lesson-card,.action,.primary,.outline-btn,.roster-email-editor button{transition:none!important}}
+body{perspective:none}
+.app{perspective:1600px}
+.launch-gate,.modal-backdrop{width:100vw;height:100vh;height:100dvh}
+@media(max-width:700px){.topbar{height:auto;min-height:64px;flex-wrap:wrap;gap:8px;padding:8px 12px}.topbar>div:first-child{min-width:0;flex:1 1 100%}.crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top-actions{width:100%;min-width:0;justify-content:flex-end;flex-wrap:wrap;gap:5px}.launch-gate,.modal-backdrop{padding:16px}.gate-card,.modal{max-height:calc(100dvh - 32px);overflow-y:auto}}
 </style>
 </head>
 <body>
