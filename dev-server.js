@@ -8,6 +8,8 @@ const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const apiRoutes = new Map([
   ['/api/auth/login', './api/auth/login.js'],
+  ['/api/auth/recover', './api/auth/recover.js'],
+  ['/api/auth/update-password', './api/auth/update-password.js'],
   ['/api/auth/student-login', './api/auth/student-login.js'],
   ['/api/auth/session', './api/auth/session.js'],
   ['/api/auth/logout', './api/auth/logout.js'],

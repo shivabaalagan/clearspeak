@@ -18,7 +18,7 @@ export default async function handler(req, res) {
     setSession(res, session);
     return json(res, 200, { authenticated: true, email: session.user.email });
   } catch (error) {
-    if (error.status === 400 || error.status === 401) return json(res, 401, { error: 'Email or password did not match.' });
+    if (error.status === 400 || error.status === 401) return json(res, 401, { error: 'Email or password did not match. If you forgot it, use “Forgot your password?” to reset it.' });
     return reportError(res, error, 'Administrator sign-in failed. Check the Supabase configuration.');
   }
 }

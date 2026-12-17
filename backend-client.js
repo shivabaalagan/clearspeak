@@ -10,6 +10,7 @@ const escapeRosterText = value => String(value).replace(/[&<>"']/g, char => ({ '
 let currentRoster = [];
 let selectedAttendanceDate = '';
 let studentProfile = null;
+let recoveryAccessToken = '';
 
 const showAdminLinks = visible => {
   document.querySelectorAll('[data-screen="attendance"],[data-screen="admin"]').forEach(button => {
@@ -259,6 +260,65 @@ document.querySelector('#loginForm').onsubmit = async event => {
   } catch (error) { toast(error.message); }
 };
 
+function openRecoveryForm(sourceEmail, sourceModal) {
+  document.querySelector('#recoveryEmail').value = document.querySelector(sourceEmail).value.trim();
+  document.querySelector(sourceModal).classList.remove('open');
+  document.querySelector('#recoveryModal').classList.add('open');
+}
+
+document.querySelector('#adminForgotPassword').onclick = () => openRecoveryForm('#username', '#loginModal');
+document.querySelector('#studentForgotPassword').onclick = () => openRecoveryForm('#studentEmail', '#studentLoginModal');
+document.querySelector('#cancelRecovery').onclick = () => document.querySelector('#recoveryModal').classList.remove('open');
+document.querySelector('#recoveryModal').onclick = event => { if (event.target.id === 'recoveryModal') event.currentTarget.classList.remove('open'); };
+document.querySelector('#recoveryForm').onsubmit = async event => {
+  event.preventDefault();
+  const button = document.querySelector('#sendRecovery');
+  button.disabled = true;
+  try {
+    await apiRequest('/api/auth/recover', { method: 'POST', body: JSON.stringify({ email: document.querySelector('#recoveryEmail').value.trim() }) });
+    document.querySelector('#recoveryModal').classList.remove('open');
+    toast('If that email has an account, a password reset link has been sent.');
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
+function openPasswordResetFromUrl() {
+  const recovery = new URLSearchParams(window.location.hash.slice(1));
+  if (recovery.get('type') !== 'recovery') return;
+  recoveryAccessToken = recovery.get('access_token') || '';
+  window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
+  if (!recoveryAccessToken) {
+    toast('This recovery link is invalid or expired. Request a new one.');
+    return;
+  }
+  document.querySelector('#passwordResetModal').classList.add('open');
+}
+
+document.querySelector('#passwordResetForm').onsubmit = async event => {
+  event.preventDefault();
+  const password = document.querySelector('#newPassword').value;
+  const confirmation = document.querySelector('#confirmNewPassword').value;
+  if (password.length < 8) return toast('Choose a password with at least 8 characters.');
+  if (password !== confirmation) return toast('The passwords do not match.');
+  const button = document.querySelector('#saveNewPassword');
+  button.disabled = true;
+  try {
+    await apiRequest('/api/auth/update-password', { method: 'POST', body: JSON.stringify({ accessToken: recoveryAccessToken, password }) });
+    recoveryAccessToken = '';
+    document.querySelector('#newPassword').value = '';
+    document.querySelector('#confirmNewPassword').value = '';
+    document.querySelector('#passwordResetModal').classList.remove('open');
+    toast('Password updated. Sign in with your new password.');
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    button.disabled = false;
+  }
+};
+
 document.querySelector('#studentLoginForm').onsubmit = async event => {
   event.preventDefault();
   const email = document.querySelector('#studentEmail').value.trim();
@@ -354,4 +414,6 @@ document.querySelector('#saveAttendance').onclick = async () => {
   } catch (error) { toast(error.message); }
 };
 
+openPasswordResetFromUrl();
 restoreBackendSession();
+
