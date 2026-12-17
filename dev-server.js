@@ -1,0 +1,62 @@
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import { dirname, join } from 'node:path';
+import './lib/runtime.js';
+
+const root = dirname(fileURLToPath(import.meta.url));
+const port = Number(process.env.PORT || 3000);
+const apiRoutes = new Map([
+  ['/api/auth/login', './api/auth/login.js'],
+  ['/api/auth/session', './api/auth/session.js'],
+  ['/api/auth/logout', './api/auth/logout.js'],
+  ['/api/course', './api/course.js'],
+  ['/api/admin/state', './api/admin/state.js'],
+  ['/api/admin/settings', './api/admin/settings.js'],
+  ['/api/admin/lessons', './api/admin/lessons.js'],
+  ['/api/admin/publish', './api/admin/publish.js'],
+  ['/api/admin/attendance', './api/admin/attendance.js']
+]);
+const staticFiles = new Map([
+  ['/', ['index.html', 'text/html; charset=utf-8']],
+  ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/backend-client.js', ['backend-client.js', 'text/javascript; charset=utf-8']]
+]);
+
+const server = createServer(async (req, res) => {
+  const url = new URL(req.url || '/', 'http://localhost');
+  const route = apiRoutes.get(url.pathname);
+  if (route) {
+    try {
+      const { default: handler } = await import(route);
+      await handler(req, res);
+    } catch (error) {
+      console.error('API handler failed:', error.message);
+      if (!res.headersSent) {
+        res.statusCode = 500;
+        res.setHeader('Content-Type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify({ error: 'The request could not be completed.' }));
+      }
+    }
+    return;
+  }
+
+  const asset = staticFiles.get(url.pathname);
+  if (!asset || req.method !== 'GET') {
+    res.statusCode = 404;
+    res.end('Not found');
+    return;
+  }
+  try {
+    const content = await readFile(join(root, asset[0]));
+    res.statusCode = 200;
+    res.setHeader('Content-Type', asset[1]);
+    res.setHeader('Cache-Control', 'no-store');
+    res.end(content);
+  } catch {
+    res.statusCode = 500;
+    res.end('Could not load the app.');
+  }
+});
+
+server.listen(port, () => console.log(`ClearSpeak is running at http://localhost:${port}`));

@@ -1,10 +1,26 @@
 # ClearSpeak — Technical English Tutor
 
-A single-file, responsive prototype for a Technical English tutor focused on professional communication and multinational-company workplace scenarios. The app uses a royal-violet and pastel-lavender glassmorphism design.
+A responsive Technical English tutor for professional communication and multinational-company workplace scenarios. It uses a royal-violet and pastel-lavender glassmorphism design, with a Node API layer backed by Supabase.
 
 ## Run locally
 
-Open `index.html` in a modern browser. The prototype has no build step or package installation. It uses browser speech features where supported; Google Fonts load when internet access is available, with system-font fallbacks.
+Install Node.js 20 or later, copy `.env.example` to `.env.local`, fill in the Supabase values, then run:
+
+```sh
+node dev-server.js
+```
+
+Open `http://localhost:3000`. The app uses browser speech features where supported; Google Fonts load when internet access is available, with system-font fallbacks.
+
+## Supabase and Vercel setup
+
+1. Create a Supabase project and run `supabase/migrations/20261203120000_clearspeak_backend.sql` in its SQL Editor.
+2. Run the private file `private-data/seed-private.sql` in that SQL Editor to add the two authorized administrators and the CSE-D roster (register numbers CS209–CS266). This file is local and git-ignored; it is not part of the public repository.
+3. Create the two admin Auth users from Supabase Dashboard → Authentication → Users. Do not enable public account creation in the tutor app.
+4. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The backend checks admin access through the signed-in user's JWT and Supabase row-level security.
+5. For Vercel, import the GitHub repository and set the same two environment variables in the Vercel project settings. Redeploy after setting them.
+
+Only the two allowlisted accounts can manage settings, lessons, publishing, and attendance.
 
 ## Included features
 
@@ -17,11 +33,6 @@ Open `index.html` in a modern browser. The prototype has no build step or packag
 - One-question-at-a-time tests and completion feedback
 - Official 23ENP101 Professional Communication syllabus, with MNC scenarios as supplemental practice
 
-## Local demo administrator
-
-- Username: `admin`
-- Password: `tutor123`
-
-These credentials and the browser-local storage are for the prototype only. They do not provide production authentication or multi-user data storage. The app does not connect to a live AI service; speech and feedback are handled by browser features and local rules.
+The app does not connect to a live AI service; speech and feedback are handled by browser features and local rules.
 
 See [`docs/technical-english-tutor-brief.md`](docs/technical-english-tutor-brief.md) for the course outline and product requirements.
