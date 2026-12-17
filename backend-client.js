@@ -275,7 +275,7 @@ document.querySelector('#recoveryForm').onsubmit = async event => {
   const button = document.querySelector('#sendRecovery');
   button.disabled = true;
   try {
-    await apiRequest('/api/auth/recover', { method: 'POST', body: JSON.stringify({ email: document.querySelector('#recoveryEmail').value.trim() }) });
+    await apiRequest('/api/auth/login', { method: 'POST', body: JSON.stringify({ action: 'recover', email: document.querySelector('#recoveryEmail').value.trim() }) });
     document.querySelector('#recoveryModal').classList.remove('open');
     toast('If that email has an account, a password reset link has been sent.');
   } catch (error) {
@@ -306,7 +306,7 @@ document.querySelector('#passwordResetForm').onsubmit = async event => {
   const button = document.querySelector('#saveNewPassword');
   button.disabled = true;
   try {
-    await apiRequest('/api/auth/update-password', { method: 'POST', body: JSON.stringify({ accessToken: recoveryAccessToken, password }) });
+    await apiRequest('/api/auth/login', { method: 'POST', body: JSON.stringify({ action: 'update-password', accessToken: recoveryAccessToken, password }) });
     recoveryAccessToken = '';
     document.querySelector('#newPassword').value = '';
     document.querySelector('#confirmNewPassword').value = '';
