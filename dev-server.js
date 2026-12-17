@@ -18,8 +18,7 @@ const apiRoutes = new Map([
   ['/api/admin/publish', './api/admin/publish.js'],
   ['/api/admin/attendance', './api/admin/attendance.js'],
   ['/api/admin/students', './api/admin/students.js'],
-  ['/api/student/state', './api/student/state.js'],
-  ['/api/student/complete', './api/student/complete.js']
+  ['/api/student', './api/student.js']
 ]);
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],

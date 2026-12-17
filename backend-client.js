@@ -172,7 +172,7 @@ function renderStudentTasks(data) {
       if (!answer) return toast('Write your answer before submitting the task.');
       button.disabled = true;
       try {
-        await apiRequest('/api/student/complete', { method: 'POST', body: JSON.stringify({ taskId, response: answer }) });
+        await apiRequest('/api/student', { method: 'POST', body: JSON.stringify({ taskId, response: answer }) });
         await loadStudentState();
         toast('Your task has been submitted. Well done!');
       } catch (error) {
@@ -184,7 +184,7 @@ function renderStudentTasks(data) {
 }
 
 async function loadStudentState() {
-  const data = await apiRequest('/api/student/state');
+  const data = await apiRequest('/api/student');
   studentProfile = data.student || null;
   Object.assign(state, {
     className: 'CSE-D', syllabus: '23ENP101', accent: data.accent || 'en-GB', level: data.level || 'Beginner',
