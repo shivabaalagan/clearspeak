@@ -8,6 +8,7 @@ const root = dirname(fileURLToPath(import.meta.url));
 const port = Number(process.env.PORT || 3000);
 const apiRoutes = new Map([
   ['/api/auth/login', './api/auth/login.js'],
+  ['/api/auth/student-login', './api/auth/student-login.js'],
   ['/api/auth/session', './api/auth/session.js'],
   ['/api/auth/logout', './api/auth/logout.js'],
   ['/api/course', './api/course.js'],
@@ -15,7 +16,10 @@ const apiRoutes = new Map([
   ['/api/admin/settings', './api/admin/settings.js'],
   ['/api/admin/lessons', './api/admin/lessons.js'],
   ['/api/admin/publish', './api/admin/publish.js'],
-  ['/api/admin/attendance', './api/admin/attendance.js']
+  ['/api/admin/attendance', './api/admin/attendance.js'],
+  ['/api/admin/students', './api/admin/students.js'],
+  ['/api/student/state', './api/student/state.js'],
+  ['/api/student/complete', './api/student/complete.js']
 ]);
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
