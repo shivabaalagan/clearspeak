@@ -20,7 +20,7 @@ const showAdminLinks = visible => {
 
 window.go = ((originalGo) => function(screen) {
   if ((screen === 'admin' || screen === 'attendance') && !state.isAdmin) {
-    toast('This area is available to the two administrators only.');
+    toast('This area is available to the three administrators only.');
     return;
   }
   return originalGo(screen);
