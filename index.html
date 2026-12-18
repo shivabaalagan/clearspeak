@@ -98,6 +98,33 @@ body{perspective:none}
 .launch-gate,.modal-backdrop{width:100vw;height:100vh;height:100dvh}
 @media(max-width:700px){.topbar{height:auto;min-height:64px;flex-wrap:wrap;gap:8px;padding:8px 12px}.topbar>div:first-child{min-width:0;flex:1 1 100%}.crumb{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.top-actions{width:100%;min-width:0;justify-content:flex-end;flex-wrap:wrap;gap:5px}.launch-gate,.modal-backdrop{padding:16px}.gate-card,.modal{max-height:calc(100dvh - 32px);overflow-y:auto}}
 .recovery-link{display:inline-flex;align-items:center;margin:0 0 2px;padding:5px 0;border:0;background:transparent;color:var(--royal-violet);font-size:12px;font-weight:700}.recovery-link:hover{text-decoration:underline}
+
+/* Royal liquid glass polish */
+:root{--royal-violet:#6D3FC0;--deep-royal-purple:#45266F;--pastel-lilac:#DCC8F5;--soft-lavender:#E9DDFB;--purple-mist:#B9A0E8;--light-lavender:#F5F0FC;--champagne-gold:#D6B56D;--golden-cream:#F4E8C9;--soft-ivory:#FBF8FF}
+body{background:radial-gradient(ellipse at 12% 8%,rgba(255,255,255,.96),transparent 38%),radial-gradient(ellipse at 82% 22%,rgba(220,200,245,.72),transparent 36%),linear-gradient(140deg,#FBF8FF,#F5F0FC 50%,#E9DDFB);background-attachment:fixed}
+.app{position:relative;z-index:1;perspective:1600px}
+.sidebar{background:linear-gradient(155deg,rgba(233,221,251,.74),rgba(255,255,255,.58) 52%,rgba(220,200,245,.54));border-right:1px solid rgba(255,255,255,.9);box-shadow:12px 0 38px rgba(69,38,111,.1),inset -1px 0 rgba(214,181,109,.18);backdrop-filter:blur(30px) saturate(170%)}
+.topbar{background:linear-gradient(115deg,rgba(255,255,255,.8),rgba(233,221,251,.58),rgba(255,255,255,.74));border:1px solid rgba(255,255,255,.94);box-shadow:0 14px 40px rgba(69,38,111,.13),inset 0 1px 0 #fff;backdrop-filter:blur(32px) saturate(180%)}
+.nav button{color:#5d4b79;border:1px solid transparent;transition:all .3s cubic-bezier(.2,.75,.2,1)}
+.nav button:hover{background:rgba(255,255,255,.7);border-color:rgba(185,160,232,.34);color:#45266F;transform:translateX(3px);box-shadow:0 8px 20px rgba(69,38,111,.09)}
+.nav button.active{background:linear-gradient(120deg,rgba(220,200,245,.86),rgba(255,255,255,.82));border-color:rgba(255,255,255,.9);color:#6D3FC0;box-shadow:inset 3px 0 #D6B56D,0 8px 22px rgba(69,38,111,.1)}
+.panel,.stats-panel,.activity-card,.lesson-card,.skill-card,.modal,.gate-card,.help-card,.welcome{border-color:rgba(255,255,255,.92);box-shadow:0 22px 50px rgba(69,38,111,.14),0 6px 16px rgba(109,63,192,.07),inset 0 1px 0 rgba(255,255,255,.99),inset 0 -1px rgba(185,160,232,.18);backdrop-filter:blur(30px) saturate(175%)}
+.welcome{color:#45266F;background:radial-gradient(circle at 82% 18%,rgba(185,160,232,.48),transparent 38%),linear-gradient(135deg,rgba(255,255,255,.88),rgba(220,200,245,.8) 56%,rgba(233,221,251,.9));box-shadow:0 26px 58px rgba(69,38,111,.17),inset 0 1px 0 #fff}
+.welcome .eyebrow{color:#6D3FC0}.welcome p{color:rgba(69,38,111,.78)}.welcome:after{border-color:rgba(109,63,192,.17);animation:halo-float 16s ease-in-out infinite}
+.skill-card,.lesson-card{transform-style:preserve-3d;transition:transform .42s cubic-bezier(.2,.75,.2,1),box-shadow .42s,border-color .42s}.skill-card:hover,.lesson-card:hover{transform:perspective(1000px) translateY(-7px) rotateX(2deg) rotateY(-1deg);box-shadow:0 30px 58px rgba(69,38,111,.18),0 8px 20px rgba(109,63,192,.11),inset 0 1px 0 #fff;border-color:rgba(214,181,109,.55)}
+.skill-icon{background:linear-gradient(145deg,#fff,rgba(220,200,245,.84));box-shadow:0 9px 20px rgba(109,63,192,.17),inset 0 1px #fff;transform:translateZ(16px)}
+.progress{background:rgba(185,160,232,.22);box-shadow:inset 0 1px 3px rgba(69,38,111,.12)}.progress i{background:linear-gradient(90deg,#B9A0E8,#6D3FC0 62%,#D6B56D);box-shadow:0 0 14px rgba(214,181,109,.28)}
+.primary{background:linear-gradient(135deg,#F4E8C9,#D6B56D);color:#45266F;border:1px solid rgba(255,255,255,.8)}
+.action{background:linear-gradient(135deg,#7652a3,#6D3FC0 62%,#5a378c);border:1px solid rgba(255,255,255,.48)}.action.teal{background:linear-gradient(135deg,#E9DDFB,#DCC8F5);color:#45266F;border:1px solid rgba(255,255,255,.86)}
+.mic-button{box-shadow:0 14px 30px rgba(109,63,192,.2),0 0 0 7px rgba(220,200,245,.26),inset 0 1px 0 #fff;animation:mic-breathe 4s ease-in-out infinite}#micBtn[data-recording="true"]{animation:none;box-shadow:0 0 0 9px rgba(214,181,109,.24),0 0 32px rgba(214,181,109,.36)}
+.audio-player{background:linear-gradient(135deg,rgba(255,255,255,.86),rgba(233,221,251,.7));border-color:rgba(255,255,255,.92);box-shadow:0 15px 32px rgba(69,38,111,.12),inset 0 1px #fff;backdrop-filter:blur(22px) saturate(165%)}
+.audio-wave i{background:linear-gradient(180deg,#D6B56D,#B9A0E8 38%,#6D3FC0);border-radius:99px}.audio-player.is-playing .audio-wave i{animation:wave-glow .75s ease-in-out infinite alternate}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid rgba(109,63,192,.45);outline-offset:3px}
+@keyframes halo-float{0%,100%{transform:translate3d(0,0,0) scale(1)}50%{transform:translate3d(-18px,15px,0) scale(1.04)}}
+@keyframes mic-breathe{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.025)}}
+@keyframes wave-glow{from{transform:scaleY(.72);opacity:.75}to{transform:scaleY(1.12);opacity:1}}
+@media(max-width:700px){body{background-attachment:scroll}.sidebar{background:rgba(245,240,252,.96);backdrop-filter:blur(24px)}}
+@media(prefers-reduced-motion:reduce){.welcome:after,.mic-button,.audio-player.is-playing .audio-wave i{animation:none!important}.skill-card,.lesson-card,.nav button,.action,.primary{transition:none!important}}
 </style>
 </head>
 <body>
