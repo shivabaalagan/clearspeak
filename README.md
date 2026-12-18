@@ -14,9 +14,9 @@ Open `http://localhost:3000`. The app uses browser speech features where support
 
 ## Supabase and Vercel setup
 
-1. Create a Supabase project and run both migrations in `supabase/migrations/`, in date order.
+1. Create a Supabase project and run every migration in `supabase/migrations/`, in date order.
 2. Run the private file `private-data/seed-private.sql` in that SQL Editor to add the three authorized administrators and the CSE-D roster (register numbers CS209–CS266). This file is local and git-ignored; it is not part of the public repository.
-3. Create the two admin Auth users from Supabase Dashboard → Authentication → Users. Do not enable public account creation in the tutor app.
+3. Create all three allowlisted admin Auth users from Supabase Dashboard → Authentication → Users. Do not enable public account creation in the tutor app.
 4. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The backend checks admin access through the signed-in user's JWT and Supabase row-level security.
 5. For Vercel, import the GitHub repository and set the same two environment variables in the Vercel project settings. Redeploy after setting them.
 6. Set `APP_URL` to the deployed ClearSpeak URL in Vercel (defaults to `https://clearspeak-phi.vercel.app`) and add it, plus `http://localhost:3000/**` for local development, to Supabase Authentication → URL Configuration → Redirect URLs. Recovery links return to ClearSpeak so users can set a new password.
