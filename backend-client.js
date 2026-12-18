@@ -246,8 +246,21 @@ async function restoreBackendSession() {
   }
 }
 
+let adminLoginInFlight = false;
 document.querySelector('#loginForm').onsubmit = async event => {
   event.preventDefault();
+  if (adminLoginInFlight) return;
+
+  adminLoginInFlight = true;
+  const form = event.currentTarget;
+  const submitButton = form.querySelector('button[type="submit"]');
+  const originalLabel = submitButton?.textContent || 'Sign in';
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = 'Signing in…';
+    submitButton.setAttribute('aria-busy', 'true');
+  }
+
   const email = document.querySelector('#username').value.trim();
   const password = document.querySelector('#password').value;
   try {
@@ -257,7 +270,16 @@ document.querySelector('#loginForm').onsubmit = async event => {
     await loadAdminState();
     go('admin');
     toast('Administrator access enabled.');
-  } catch (error) { toast(error.message); }
+  } catch (error) {
+    toast(error.message);
+  } finally {
+    adminLoginInFlight = false;
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalLabel;
+      submitButton.removeAttribute('aria-busy');
+    }
+  }
 };
 
 function openRecoveryForm(sourceEmail, sourceModal) {
