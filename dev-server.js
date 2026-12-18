@@ -23,6 +23,7 @@ const apiRoutes = new Map([
 const staticFiles = new Map([
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
+  ['/privacy.html', ['privacy.html', 'text/html; charset=utf-8']],
   ['/backend-client.js', ['backend-client.js', 'text/javascript; charset=utf-8']]
 ]);
 

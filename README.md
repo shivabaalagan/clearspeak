@@ -25,6 +25,12 @@ Only the three allowlisted accounts can manage settings, lessons, publishing, st
 
 Administrators and students can start password recovery from their sign-in forms. Supabase sends the recovery link to the account email; the app accepts a new password only through the short-lived recovery token.
 
+## Privacy and password security
+
+The app's [Privacy Policy](privacy.html) describes the account, roster, attendance, task, and browser speech data used by ClearSpeak. The college should confirm its official privacy contact and record-retention schedule before treating this page as its formal institutional notice.
+
+Passwords are handled by Supabase Auth and are not stored by ClearSpeak. Supabase leaked-password screening requires a Pro plan or above; the connected project is currently on the Free plan, so the setting cannot be enabled without a plan change. See [Supabase password security](https://supabase.com/docs/guides/auth/password-security).
+
 ## Student access
 
 An administrator links each student's college email to their roster row in Attendance. The project owner then creates the matching email/password user in Supabase Dashboard → Authentication → Users. Students sign in through **Student login**. The app admits only active roster-linked emails. Students can view the published task(s) scheduled for the current day and submit a typed response; they cannot edit the syllabus, schedule, roster, or attendance. Student submissions are protected by row-level security.
