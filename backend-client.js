@@ -308,14 +308,42 @@ document.querySelector('#recoveryForm').onsubmit = async event => {
 };
 
 function openPasswordResetFromUrl() {
-  const recovery = new URLSearchParams(window.location.hash.slice(1));
-  if (recovery.get('type') !== 'recovery') return;
-  recoveryAccessToken = recovery.get('access_token') || '';
-  window.history.replaceState({}, document.title, `${window.location.pathname}${window.location.search}`);
-  if (!recoveryAccessToken) {
-    toast('This recovery link is invalid or expired. Request a new one.');
+  const fragment = new URLSearchParams(window.location.hash.slice(1));
+  const query = new URLSearchParams(window.location.search);
+  const authType = fragment.get('type') || query.get('type');
+  const isRecoveryCallback = authType === 'recovery' || query.get('auth') === 'recovery';
+  const hasLinkError = Boolean(
+    fragment.get('error') || fragment.get('error_code') || fragment.get('error_description')
+    || query.get('error') || query.get('error_code') || query.get('error_description')
+  );
+
+  const clearCallbackTokens = () => {
+    const cleanUrl = new URL(window.location.href);
+    ['access_token', 'refresh_token', 'expires_in', 'token_type', 'type', 'error', 'error_code', 'error_description']
+      .forEach(key => cleanUrl.searchParams.delete(key));
+    cleanUrl.hash = '';
+    window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}`);
+  };
+
+  if (hasLinkError && (isRecoveryCallback || authType === 'invite')) {
+    clearCallbackTokens();
+    const message = isRecoveryCallback
+      ? 'That reset link has expired or was already used. Request one new link, then open the newest email once.'
+      : 'That account link has expired or was already used. Ask an administrator for a new link.';
+    toast(message);
+    if (isRecoveryCallback) document.querySelector('#recoveryModal')?.classList.add('open');
     return;
   }
+
+  if (!['recovery', 'invite'].includes(authType)) return;
+  recoveryAccessToken = fragment.get('access_token') || query.get('access_token') || '';
+  clearCallbackTokens();
+  if (!recoveryAccessToken) {
+    toast('That reset link has expired or was already used. Request one new link, then open the newest email once.');
+    if (authType === 'recovery') document.querySelector('#recoveryModal')?.classList.add('open');
+    return;
+  }
+
   document.querySelector('#passwordResetModal').classList.add('open');
 }
 
