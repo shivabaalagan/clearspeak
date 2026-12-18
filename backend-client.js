@@ -1,7 +1,7 @@
 const apiRequest = async (path, options = {}) => {
   const headers = { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) };
   const method = String(options.method || 'GET').toUpperCase();
-  let retryRateLimit = method === 'GET' || path === '/api/auth/student-login';
+  let retryRateLimit = method === 'GET' || path === '/api/auth/student-login' || (path === '/api/student' && method === 'POST');
   if (path === '/api/auth/login') {
     try { retryRateLimit = (JSON.parse(options.body || '{}').action || 'login') === 'login'; } catch { retryRateLimit = false; }
   }
@@ -9,11 +9,12 @@ const apiRequest = async (path, options = {}) => {
   for (let attempt = 0; ; attempt += 1) {
     response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
     if (response.status !== 429 || !retryRateLimit || attempt >= 7) break;
-    if (attempt === 0 && typeof window.toast === 'function') window.toast('The service is busy. Your sign-in will retry automatically.');
+    if (attempt === 0 && typeof window.toast === 'function') window.toast('The service is busy. This request will retry automatically.');
+    await response.body?.cancel().catch(() => {});
     const retryAfter = Number(response.headers.get('Retry-After'));
     const backoff = Math.min(30000, 1500 * (2 ** attempt));
     const minimum = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 0;
-    const waitMs = Math.min(30000, Math.max(minimum, backoff)) + Math.random() * 750;
+    const waitMs = Math.min(120000, Math.max(minimum, backoff)) + Math.random() * 750;
     await new Promise(resolve => setTimeout(resolve, waitMs));
   }
   const data = await response.json().catch(() => ({}));
