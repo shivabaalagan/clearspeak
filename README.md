@@ -31,6 +31,10 @@ The app's [Privacy Policy](privacy.html) describes the account, roster, attendan
 
 Passwords are handled by Supabase Auth and are not stored by ClearSpeak. Supabase leaked-password screening requires a Pro plan or above; the connected project is currently on the Free plan, so the setting cannot be enabled without a plan change. See [Supabase password security](https://supabase.com/docs/guides/auth/password-security).
 
+## Class-size readiness
+
+The app uses Vercel serverless API routes and Supabase's REST API with row-level security; it does not open a direct database connection per student. Vercel documents function concurrency far above a 60–70 student class ([function limits](https://vercel.com/docs/functions/limitations)). Supabase Auth rate-limits sign-ins and user lookups by IP by default, so a simultaneous class login from one campus network can receive temporary 429 responses ([Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)). ClearSpeak now retries rate-limited sign-ins and safe reads with backoff, without clearing student sessions. RLS auth-claim policies are optimized to evaluate claims once per statement. Students should sign in shortly before class so a burst can settle before the lesson begins.
+
 ## Student access
 
 An administrator links each student's college email to their roster row in Attendance. The project owner then creates the matching email/password user in Supabase Dashboard → Authentication → Users. Students sign in through **Student login**. The app admits only active roster-linked emails. Students can view the published task(s) scheduled for the current day and submit a typed response; they cannot edit the syllabus, schedule, roster, or attendance. Student submissions are protected by row-level security.

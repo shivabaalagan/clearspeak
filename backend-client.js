@@ -1,6 +1,21 @@
 const apiRequest = async (path, options = {}) => {
   const headers = { Accept: 'application/json', ...(options.body ? { 'Content-Type': 'application/json' } : {}) };
-  const response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+  const method = String(options.method || 'GET').toUpperCase();
+  let retryRateLimit = method === 'GET' || path === '/api/auth/student-login';
+  if (path === '/api/auth/login') {
+    try { retryRateLimit = (JSON.parse(options.body || '{}').action || 'login') === 'login'; } catch { retryRateLimit = false; }
+  }
+  let response;
+  for (let attempt = 0; ; attempt += 1) {
+    response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
+    if (response.status !== 429 || !retryRateLimit || attempt >= 7) break;
+    if (attempt === 0 && typeof window.toast === 'function') window.toast('The service is busy. Your sign-in will retry automatically.');
+    const retryAfter = Number(response.headers.get('Retry-After'));
+    const backoff = Math.min(30000, 1500 * (2 ** attempt));
+    const minimum = Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter * 1000 : 0;
+    const waitMs = Math.min(30000, Math.max(minimum, backoff)) + Math.random() * 750;
+    await new Promise(resolve => setTimeout(resolve, waitMs));
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
   return data;
@@ -369,8 +384,18 @@ document.querySelector('#passwordResetForm').onsubmit = async event => {
   }
 };
 
+let studentLoginInFlight = false;
 document.querySelector('#studentLoginForm').onsubmit = async event => {
   event.preventDefault();
+  if (studentLoginInFlight) return;
+  studentLoginInFlight = true;
+  const submitButton = event.currentTarget.querySelector('button[type="submit"]');
+  const originalLabel = submitButton?.textContent || 'Student sign in';
+  if (submitButton) {
+    submitButton.disabled = true;
+    submitButton.textContent = 'Signing in…';
+    submitButton.setAttribute('aria-busy', 'true');
+  }
   const email = document.querySelector('#studentEmail').value.trim();
   const password = document.querySelector('#studentPassword').value;
   try {
@@ -381,6 +406,14 @@ document.querySelector('#studentLoginForm').onsubmit = async event => {
     if (state.courseStarted) go('student-task');
     toast(`Welcome, ${studentProfile?.name || 'student'}.`);
   } catch (error) { toast(error.message); }
+  finally {
+    studentLoginInFlight = false;
+    if (submitButton) {
+      submitButton.disabled = false;
+      submitButton.textContent = originalLabel;
+      submitButton.removeAttribute('aria-busy');
+    }
+  }
 };
 
 document.querySelector('#studentGateLoginBtn').onclick = () => document.querySelector('#studentLoginModal').classList.add('open');

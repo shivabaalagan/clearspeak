@@ -48,7 +48,11 @@ export default async function handler(req, res) {
     return json(res, 200, { authenticated: true, email: session.user.email });
   } catch (error) {
     if (action === 'recover') {
-      if (error.status === 429) return json(res, 429, { error: 'Too many requests. Wait a few minutes before trying again.' });
+      if (error.status === 429) {
+        const wait = Number(error.retryAfter);
+        res.setHeader('Retry-After', Number.isFinite(wait) && wait > 0 ? String(Math.min(60, Math.ceil(wait))) : '2');
+        return json(res, 429, { error: 'Too many requests. Wait a few minutes before trying again.' });
+      }
       if (error.status === 400 || error.status === 422) return json(res, 400, { error: 'Password recovery could not be started. Check that the app URL is allowed in Supabase Auth settings.' });
       return reportError(res, error, 'Password recovery could not be started.');
     }

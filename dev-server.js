@@ -28,6 +28,9 @@ const staticFiles = new Map([
 ]);
 
 const server = createServer(async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
   const url = new URL(req.url || '/', 'http://localhost');
   const route = apiRoutes.get(url.pathname);
   if (route) {
