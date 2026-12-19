@@ -141,6 +141,43 @@ body:after{width:360px;height:360px;right:6%;bottom:-7%;border:1px solid rgba(25
 @media(max-width:760px){.welcome{grid-template-columns:1fr;grid-template-rows:auto auto auto;gap:4px;padding:24px}.welcome-copy{grid-column:1;grid-row:1}.welcome .primary{grid-column:1;grid-row:2}.liquid-art{grid-column:1;grid-row:3;min-height:160px}.liquid-art svg{width:min(72%,300px)}body:before{left:-80px;top:14%}body:after{right:-150px;bottom:-80px}}
 @media(prefers-reduced-motion:reduce){.liquid-art svg,.liquid-art:before{animation:none!important}}
 </style>
+<style id="clearspeak-higgsfield-inspired-depth">
+:root{--cs-glass-edge:rgba(255,255,255,.92);--cs-glass-shadow:rgba(69,38,111,.14);--cs-gold-glow:rgba(214,181,109,.2)}
+body{background-image:radial-gradient(ellipse at 10% 8%,rgba(255,255,255,.96),transparent 36%),radial-gradient(ellipse at 82% 20%,rgba(220,200,245,.72),transparent 38%),radial-gradient(ellipse at 72% 88%,rgba(244,232,201,.48),transparent 32%),linear-gradient(140deg,#FBF8FF,#F5F0FC 50%,#E9DDFB);background-size:140% 140%;animation:csAtmosphere 34s ease-in-out infinite alternate}
+body:before,body:after{border:1px solid rgba(255,255,255,.72);box-shadow:inset 18px 14px 34px rgba(255,255,255,.66),inset -18px -20px 40px rgba(109,63,192,.12),0 22px 62px rgba(69,38,111,.09);filter:blur(1px) saturate(112%)}
+.sidebar{background:linear-gradient(155deg,rgba(233,221,251,.8),rgba(255,255,255,.68) 52%,rgba(220,200,245,.56));border-right-color:rgba(255,255,255,.94);box-shadow:14px 0 42px rgba(69,38,111,.1),inset -1px 0 rgba(214,181,109,.2)}
+.topbar{border-radius:22px;box-shadow:0 16px 40px rgba(69,38,111,.12),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,181,109,.12);transform:translateZ(20px)}
+.brand-mark,.gate-course .brand-mark{background:linear-gradient(145deg,#8e69ce,#6D3FC0 58%,#45266F);color:#F4E8C9;border:1px solid rgba(255,255,255,.72);box-shadow:0 8px 18px rgba(69,38,111,.22),inset 0 1px 0 rgba(255,255,255,.55)}
+.nav button{position:relative;border:1px solid transparent;transition:background .22s ease,color .22s ease,transform .22s ease,box-shadow .22s ease}
+.nav button:hover{background:rgba(255,255,255,.7);color:var(--deep-royal-purple);transform:translateX(3px);box-shadow:0 8px 18px rgba(69,38,111,.07)}
+.nav button.active{background:linear-gradient(110deg,rgba(255,255,255,.92),rgba(220,200,245,.76));color:var(--deep-royal-purple);border-color:rgba(255,255,255,.94);box-shadow:0 8px 20px rgba(69,38,111,.1),inset 0 1px 0 #fff}
+.nav button.active:before{content:"";position:absolute;left:-1px;top:20%;bottom:20%;width:3px;border-radius:0 4px 4px 0;background:linear-gradient(#F4E8C9,#D6B56D);box-shadow:0 0 12px rgba(214,181,109,.55)}
+.welcome{isolation:isolate;border:1px solid rgba(255,255,255,.34);background:radial-gradient(ellipse at 78% 18%,rgba(185,160,232,.72),transparent 38%),radial-gradient(ellipse at 63% 100%,rgba(214,181,109,.22),transparent 42%),linear-gradient(135deg,#45266F 2%,#6D3FC0 62%,#8664b2);box-shadow:0 30px 66px rgba(69,38,111,.28),inset 0 1px 0 rgba(255,255,255,.44),inset 0 -1px 0 rgba(214,181,109,.34)}
+.welcome:before{content:"";position:absolute;z-index:0;width:330px;height:330px;right:13%;top:-52%;border-radius:50%;background:radial-gradient(circle at 34% 29%,rgba(255,255,255,.72),rgba(220,200,245,.24) 42%,rgba(109,63,192,.08) 64%,transparent 70%);filter:blur(2px);pointer-events:none;animation:csOrbFloat 11s ease-in-out infinite alternate}
+.welcome:after{right:28%;top:-106px;width:260px;height:260px;border:1px solid rgba(255,255,255,.46);border-radius:50%;box-shadow:0 0 0 22px rgba(255,255,255,.08),0 0 0 50px rgba(214,181,109,.1),inset 0 0 32px rgba(255,255,255,.12);transform:rotateX(62deg) rotateZ(-24deg);animation:csHaloFloat 9s ease-in-out infinite alternate}
+.welcome>*{position:relative;z-index:1}.welcome .eyebrow{color:#F4E8C9}
+.liquid-art:before{background:radial-gradient(circle,rgba(220,200,245,.55),rgba(214,181,109,.16) 48%,rgba(109,63,192,.12) 66%,transparent 74%);filter:blur(18px)}
+.liquid-art svg{filter:drop-shadow(0 26px 28px rgba(35,18,70,.32)) drop-shadow(0 0 18px rgba(214,181,109,.16));transform:rotate(-7deg) translateZ(28px)}
+.liquid-art #clear-ribbon stop:nth-of-type(1){stop-color:#DCC8F5}.liquid-art #clear-ribbon stop:nth-of-type(2){stop-color:#8E6BCF}.liquid-art #clear-ribbon stop:nth-of-type(3){stop-color:#F4E8C9}.liquid-art #clear-ribbon stop:nth-of-type(4){stop-color:#6D3FC0}.liquid-art #clear-ribbon stop:nth-of-type(5){stop-color:#E9DDFB}
+.liquid-art #clear-edge stop:nth-of-type(2){stop-color:#D6B56D}.liquid-art g path:nth-child(4){stroke:#D6B56D;opacity:.9}
+.panel,.stats-panel,.activity-card,.lesson-card,.skill-card,.modal,.gate-card,.help-card{border-color:var(--cs-glass-edge);box-shadow:0 22px 52px var(--cs-glass-shadow),0 5px 16px rgba(109,63,192,.06),inset 0 1px 0 rgba(255,255,255,.98),inset 0 -1px 0 rgba(185,160,232,.18)}
+.skill-card,.lesson-card{will-change:transform}.skill-card:hover,.lesson-card:hover{border-color:rgba(214,181,109,.58);box-shadow:0 30px 58px rgba(69,38,111,.18),0 0 0 1px rgba(214,181,109,.14),inset 0 1px 0 #fff}
+.skill-icon{background:linear-gradient(145deg,#fff,rgba(220,200,245,.88));color:var(--royal-violet);border:1px solid rgba(255,255,255,.95);box-shadow:0 7px 18px rgba(69,38,111,.12),inset 0 1px 0 #fff;transition:transform .35s ease,box-shadow .35s ease}
+.skill-card:hover .skill-icon{transform:translateY(-2px) translateZ(12px) rotate(-5deg);box-shadow:0 11px 22px rgba(69,38,111,.16),0 0 0 4px rgba(214,181,109,.12)}
+.stats-panel{background:linear-gradient(145deg,rgba(255,255,255,.86),rgba(255,255,255,.6) 52%,rgba(244,232,201,.24))}.stat-number{color:var(--royal-violet)}
+.progress{background:linear-gradient(90deg,rgba(220,200,245,.55),rgba(233,221,251,.85));box-shadow:inset 0 1px 3px rgba(69,38,111,.12)}.progress i{background:linear-gradient(90deg,#B9A0E8,#6D3FC0 68%,#D6B56D);box-shadow:0 0 14px rgba(214,181,109,.3);transition:width .8s cubic-bezier(.22,.8,.2,1)}
+.level-switch button.active{background:linear-gradient(135deg,#6D3FC0,#45266F);color:#fff;box-shadow:0 8px 19px rgba(69,38,111,.22),inset 0 1px 0 rgba(255,255,255,.28)}
+.audio-player{background:linear-gradient(145deg,rgba(255,255,255,.9),rgba(245,240,252,.72));border-color:rgba(255,255,255,.98);box-shadow:0 14px 30px rgba(69,38,111,.1),inset 0 1px 0 #fff,inset 0 -1px 0 rgba(214,181,109,.16)}
+.audio-wave i{background:linear-gradient(180deg,#DCC8F5,#8F69D3 72%,#D6B56D);box-shadow:0 2px 8px rgba(109,63,192,.15)}
+.mic-button{box-shadow:0 16px 32px rgba(69,38,111,.19),0 0 0 8px rgba(220,200,245,.26),inset 0 1px 0 #fff,inset 0 -5px 12px rgba(109,63,192,.12)}
+.action:focus-visible,.primary:focus-visible,.outline-btn:focus-visible,.nav button:focus-visible,.skill-card:focus-visible,.lesson-card:focus-visible{outline:3px solid rgba(214,181,109,.9);outline-offset:3px}
+@keyframes csAtmosphere{0%{background-position:0% 0%}100%{background-position:100% 70%}}
+@keyframes csOrbFloat{0%{transform:translate3d(0,0,0) scale(.94)}100%{transform:translate3d(-18px,24px,0) scale(1.04)}}
+@keyframes csHaloFloat{0%{transform:rotateX(62deg) rotateZ(-24deg) translateY(0)}100%{transform:rotateX(62deg) rotateZ(-19deg) translateY(8px)}}
+@media(max-width:700px){body{background-attachment:scroll;animation:none}.welcome:after{right:0;opacity:.62}.welcome:before{right:-28%;top:-30%;width:260px;height:260px}.sidebar{backdrop-filter:blur(22px) saturate(145%)}}
+@media(prefers-reduced-motion:reduce){body{animation:none!important}.welcome:before,.welcome:after{animation:none!important}.skill-icon{transition:none!important}}
+@media(prefers-reduced-transparency:reduce){.sidebar,.topbar,.panel,.stats-panel,.activity-card,.lesson-card,.skill-card,.modal,.gate-card,.audio-player{backdrop-filter:none;-webkit-backdrop-filter:none;background-color:rgba(251,248,255,.96)}}
+</style>
 </head>
 <body>
 <div class="app">
