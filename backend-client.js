@@ -53,6 +53,9 @@ function lockScreen(message='Use the email registered with your college.') {
   for(const el of $$('.app textarea,.app input'))el.value='';
   for(const id of ['provisionStatus','importStatus','studentIdentity','learnerProgress','adminStatus','welcomeClass','homeClass','classNotice','learnerSchedule','todayTopic'])$('#'+id).textContent='';
 }
+function workspaceLabel(){
+ return state.college===state.className?state.className:state.college+' · '+state.className;
+}
 function updateRoleUI(){
   const admin=state.isAdmin;
   if(!admin&&!state.isStudent)return lockScreen();
@@ -66,7 +69,7 @@ function updateRoleUI(){
   $('.app').inert=$('.app').hidden=false;
   $('#returnTasks').hidden=admin;
   $('#provision').hidden=!admin||!adminData?.canProvision;
-  $('.brand small').textContent=state.college+' · '+state.className;
+  $('.brand small').textContent=workspaceLabel();
 }
 async function signOut() {
   lockScreen('Signing out…');
@@ -138,7 +141,7 @@ $('#rosterBody').onclick=async event=>{
 };
 function renderMetrics(){
  const linked=currentRoster.filter(s=>s.email).length,percent=Math.round(100*linked/(currentRoster.length||1));
- $('#progressNum').textContent=percent;$('#progressBar').style.width=percent+'%';
+ $('.stat-number').style.setProperty('--linked',percent+'%');$('#progressNum').textContent=percent;$('#progressBar').style.width=percent+'%';
  $('#linkedTotal').textContent=linked+' of '+currentRoster.length+' learners';
  $('#lessonTotal').textContent=state.sessions.filter(s=>s.published).length+' published';
  $('#workCount').textContent='Submitted work · '+adminData.submissions.length;
@@ -158,7 +161,7 @@ async function loadAdminState(date=selectedAttendanceDate){
  $('#recordDate').value=$('#attendanceDate').textContent=selectedAttendanceDate;
  $('#recordDate').max=data.today;
  updateAdmin();updateRoleUI();renderRoster();renderMetrics();
- $('#adminStatus').textContent=state.college+' · '+state.className;
+ $('#adminStatus').textContent=workspaceLabel();
  $('#pauseCourse').hidden=!state.courseStarted;
  $('#practiceLevel').textContent=state.level+' practice';
  for(const button of $$('#levelSwitch button'))button.classList.toggle('active',button.dataset.level===state.level);

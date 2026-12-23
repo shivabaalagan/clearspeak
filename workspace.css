@@ -80,3 +80,97 @@ body .nav button:focus-visible,body :focus-visible{outline:3px solid var(--royal
 @media(max-width:760px){.intro{grid-template-columns:1fr;padding:24px;border-radius:28px;gap:10px}.intro-copy{text-align:center}.intro .eyebrow,.entry-actions{justify-content:center}.intro p{margin:auto}.sculpture{grid-row:1;width:min(45vw,175px);justify-self:center}.cradle{border-width:6px}.intro h1{font-size:clamp(35px,9vw,47px);margin:14px 0}.intro p{font-size:14px}.wordmark{font-size:20px;gap:7px}.wordmark>span{height:36px;width:36px}.entrance a,.entrance footer{font-size:12px}.entrance footer{flex-wrap:wrap;gap:10px}.entrance footer span+span:before{margin-right:10px;width:4px;height:4px}.record-bar,.panel-head,.screen-intro,.modal-actions{flex-wrap:wrap}.settings-form,.activity-layout{grid-template-columns:minmax(0,1fr)}.activity-card,.tool-card{padding:15px}.action{white-space:normal}.sidebar{overflow-y:auto}.schedule-item{display:flex;flex-wrap:wrap}.nav button{font-size:14px}}
 @media(max-width:475px){.entry-actions .action{width:100%}.intro{padding:19px}.entry-actions{gap:9px}.entrance header{padding:18px 0}.entrance footer{padding:16px 0}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Keep the workspace shell out of the 3D scene so the phone menu stays fixed. */
+.app {perspective:none;transform-style:flat}
+.sidebar .brand strong,.sidebar .brand small,.sidebar .nav-label {color:#45266F}
+.sidebar .brand small {letter-spacing:.045em;max-width:175px;overflow-wrap:anywhere}
+.sidebar .nav button.active {background:linear-gradient(120deg,#6D3FC0,#45266F);color:white;box-shadow:inset 3px 0 #D6B56D,0 5px 15px #45266F1A}
+.sidebar .nav button.active .ico {color:inherit}
+.sidebar .brand-mark {flex-shrink:0}
+.sidebar .nav button {text-align:left}
+.topbar .outline-btn,.stats-head>span {white-space:nowrap}
+.topbar,.main {transform:none}
+#closeMenu,#menuShade {display:none}
+.welcome .primary {white-space:normal}
+.stat-number {background:conic-gradient(#D6B56D var(--linked,0%),#E9DDFB 0)}
+.stats-head {flex-wrap:wrap;gap:8px}
+#planToday {font-weight:700;color:#6D3FC0;flex-shrink:0}
+#adminStatus {overflow-wrap:anywhere}
+#screen-admin .screen-intro {flex-wrap:wrap;gap:10px}
+#screen-admin .screen-intro>div {flex:1 1 360px}
+#screen-home .panel {flex-wrap:wrap}
+#screen-home .panel>div:first-child {min-width:0}
+@media (min-width:981px) and (max-width:1149px){
+ .app {grid-template-columns:216px minmax(0,1fr)}
+ .sidebar {align-self:start;position:sticky;top:0;height:100dvh;overflow:auto;gap:18px;padding:24px 12px}
+ .sidebar .help-card {display:none}
+ .sidebar .side-bottom {margin:0}
+ .hero {grid-template-columns:minmax(0,1fr) 220px}
+ .welcome {grid-template-columns:minmax(0,1fr) minmax(140px,.66fr);padding:22px}
+ .welcome h2 {font-size:28px}
+ .liquid-art svg {max-width:100%}
+ .stats-panel {padding:17px}
+ .skills {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (min-width:701px) and (max-width:980px){
+ .app {display:block}
+ .sidebar {flex-flow:row wrap;gap:12px;align-items:center;min-height:0;padding:15px 22px;border-bottom:1px solid white}
+ .sidebar .brand {padding:0}
+ .sidebar .brand small {max-width:190px}
+ .sidebar .nav-label,.sidebar .help-card {display:none}
+ .sidebar>div:nth-of-type(2) {order:3;width:100%}
+ .sidebar .side-bottom {display:flex;margin:0 0 0 auto;align-items:center}
+ .sidebar .side-bottom a {white-space:nowrap}
+ .sidebar #nav {display:flex;gap:6px;flex-wrap:wrap}
+ .sidebar .nav button {width:auto;gap:6px;padding:8px 10px;min-height:36px;font-size:13px}
+ .sidebar .nav .ico {display:none}
+ .topbar {height:60px;top:6px;margin:10px 18px 0;padding:0 18px}
+ .main {padding:22px}
+ .hero {grid-template-columns:minmax(0,1fr) 200px}
+ .welcome {grid-template-columns:minmax(0,1fr) minmax(130px,.7fr);padding:20px 22px;min-height:222px}
+ .welcome h2 {font-size:28px;line-height:1.13;letter-spacing:-.8px}
+ .liquid-art {grid-column:2;grid-row:1 / span 2;min-height:163px}
+ .liquid-art svg {max-width:100%}
+ .stats-panel {padding:17px}
+ .stats-head {font-size:12px}
+ .title-row {flex-wrap:wrap;gap:12px}
+ .title-row h1 {font-size:30px}
+ .skills {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .activity-layout,.bottom-grid {grid-template-columns:minmax(0,1fr)}
+ .screen-intro {flex-wrap:wrap}
+}
+@media (max-width:700px){
+ body .app {display:block;min-height:100dvh}
+ body .app .sidebar {position:fixed;inset:0 auto 0 0;overflow:auto;width:min(296px,85vw);height:100dvh;z-index:35;transform:translateX(-112%);visibility:hidden;gap:18px;padding:22px 14px;background:rgba(245,240,252,.98)}
+ body .app .sidebar.open {transform:none;visibility:visible}
+ body:has(.sidebar.open) {overflow:hidden}
+ #closeMenu {display:block;margin-left:auto;background:transparent;border:none;color:#45266F;font-size:24px;padding:3px 8px}
+ .sidebar.open+#menuShade {position:fixed;display:block;inset:0;z-index:33;width:100%;background:rgba(69,38,111,.32);backdrop-filter:blur(4px);border:0}
+ .sidebar .side-bottom {margin:0}
+ .sidebar .help-card {display:none}
+ .app .topbar {height:auto;min-height:60px;flex-wrap:wrap;gap:6px;margin:8px;padding:9px 12px}
+ .app .top-actions {width:auto;flex-wrap:wrap}
+ .hero,.bottom-grid {grid-template-columns:minmax(0,1fr)}
+ .welcome .primary {width:fit-content}
+ .main {padding-top:16px}
+ .title-row,.panel-head {flex-wrap:wrap}
+ .title-row h1 {font-size:clamp(26px,7vw,32px)}
+ .record-bar,.button-row {flex-wrap:wrap}
+ .stats-panel {gap:12px}
+}
+@media (max-width:520px){
+ .topbar .avatar {display:none}
+ .topbar .crumb {font-size:0}
+ .topbar .crumb span {display:none}
+ .topbar .crumb b {font-size:13px}
+ .app .topbar>div:first-child {gap:6px!important}
+ .app .top-actions {gap:6px}
+ .app .top-actions .outline-btn {font-size:12px}
+ .app .top-actions #accent {max-width:122px}
+ .app .top-actions {margin-left:auto}
+ .title-row,.screen-intro {gap:12px}
+ .main .panel {padding:16px}
+ .welcome h2 {font-size:29px}
+ .welcome .liquid-art {min-height:125px}
+}
