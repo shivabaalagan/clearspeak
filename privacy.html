@@ -88,7 +88,7 @@
     <p class="eyebrow">College course privacy</p>
     <h1>Privacy Policy</h1>
     <p class="intro">This notice explains what ClearSpeak uses for the Technical English course, why it is used, and who can see it.</p>
-    <p class="updated">Last updated: 18 December 2026</p>
+    <p class="updated">Last updated: 23 December 2026</p>
 
     <div class="summary">
       <strong>In brief:</strong> ClearSpeak uses student account details, roster information, attendance, and assigned-task responses to run the course. Only course administrators can manage class records. Students can access their own account and assigned work.
@@ -99,10 +99,10 @@
       <ul>
         <li><strong>Account details:</strong> email address and the role used to sign in.</li>
         <li><strong>Student roster:</strong> student name, register number, and the college email linked by an administrator.</li>
-        <li><strong>Course records:</strong> lesson schedule, attendance date and status, and the date and written response for an assigned task.</li>
+        <li><strong>Course records:</strong> lesson schedule, attendance date and status, assigned responses, test answers, attempt counts and the most recent score.</li>
         <li><strong>Service and session data:</strong> authentication session tokens and connection metadata, including IP address, may be processed by the hosting and database services for security, rate limiting, and service logs.</li>
       </ul>
-      <p>ClearSpeak does not store date of birth or payment information. A password is requested only to sign in and is handled by Supabase Authentication, not kept as a ClearSpeak profile field.</p>
+      <p>ClearSpeak does not store date of birth or payment information. A password is requested to sign in or set a new password and is handled by Supabase Authentication, not kept as a ClearSpeak profile field.</p>
     </section>
 
     <section>
@@ -112,14 +112,14 @@
 
     <section>
       <h2>Who can access records</h2>
-      <p>The three authorized ClearSpeak administrators can manage course and class records. A student account can access only the student's linked record and assigned course work. Database access controls enforce these roles.</p>
+      <p>College administrators manage records in their own workspace. The three platform administrators can create colleges and appoint their first administrators. That permission does not give them access to another college’s learner records. A student account can access only the student's linked record and assigned course work. Database access controls enforce these roles.</p>
       <p>ClearSpeak uses Supabase for authentication and database storage and Vercel for application hosting. The Supabase project is currently hosted in the AP-NORTHEAST-1 (Tokyo) region. The page also requests fonts from Google Fonts.</p>
     </section>
 
     <section>
       <h2>Passwords and account security</h2>
       <p>Supabase Authentication verifies account passwords. ClearSpeak does not store raw passwords. On the deployed site, sign-in sessions use secure, HTTP-only cookies. Use a unique password and never share it with another student.</p>
-      <p class="note">Leaked-password screening is not enabled on the current Supabase plan. Administrators should enable it if the project moves to a plan that supports the feature.</p>
+      <p class="note">When you set a password through ClearSpeak, the server checks the first five characters of its SHA-1 hash against the <a href="https://haveibeenpwned.com/Passwords" rel="noreferrer">Pwned Passwords</a> list. The check sends neither your email nor your password. This check applies to the ClearSpeak password form only.</p>
     </section>
 
     <section>
@@ -132,7 +132,7 @@
       <h2>Retention and requests</h2>
       <p>Attendance and submitted task responses remain in the course database while the college needs them for course administration. ClearSpeak does not currently apply an automatic deletion schedule.</p>
       <div class="contact">
-        To ask about access to, correction of, or deletion of a course record, contact the English course administrator through the college's official channel. The college should confirm its privacy contact and record-retention schedule.
+        To ask about access to, correction of, or deletion of a course record, contact the English course administrator through the college's official channel. Ask your department for the current retention schedule.
       </div>
     </section>
 

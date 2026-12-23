@@ -15,7 +15,7 @@ export default async function handler(req, res) {
       token: session.access_token
     });
     if (!students?.length) {
-      try { await supabaseAuth('logout', { method: 'POST', token: session.access_token }); } catch { /* Do not keep a session for an unlinked account. */ }
+      try { await supabaseAuth('logout', { method: 'POST', query:{scope:'local'}, token: session.access_token }); } catch { /* Do not keep a session for an unlinked account. */ }
       return json(res, 403, { error: 'Ask your administrator to link this email to your student record first.' });
     }
     setSession(res, session);

@@ -7,8 +7,8 @@ const apiRequest = async (path, options = {}) => {
   }
   let response;
   for (let attempt = 0; ; attempt += 1) {
-    response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store' });
-    if (response.status !== 429 || !retryRateLimit || attempt >= 7) break;
+    response = await fetch(path, { ...options, headers, credentials: 'same-origin', cache: 'no-store', signal: AbortSignal.timeout(30000) });
+    if (response.status !== 429 || !retryRateLimit || attempt >= 3) break;
     if (attempt === 0 && typeof window.toast === 'function') window.toast('The service is busy. This request will retry automatically.');
     await response.body?.cancel().catch(() => {});
     const retryAfter = Number(response.headers.get('Retry-After'));
@@ -18,6 +18,9 @@ const apiRequest = async (path, options = {}) => {
     await new Promise(resolve => setTimeout(resolve, waitMs));
   }
   const data = await response.json().catch(() => ({}));
+  if (response.status===401 && (state.isAdmin || state.isStudent)) {
+    lockScreen('Your session has expired. Please sign in again.');
+  }
   if (!response.ok) throw new Error(data.error || `Request failed (${response.status}).`);
   return data;
 };
@@ -28,240 +31,350 @@ let selectedAttendanceDate = '';
 let studentProfile = null;
 let recoveryAccessToken = '';
 
-const showAdminLinks = visible => {
-  document.querySelectorAll('[data-screen="attendance"],[data-screen="admin"]').forEach(button => {
-    button.hidden = !visible;
-  });
-  const attendanceLink = document.querySelector('[data-go="attendance"]');
-  if (attendanceLink) attendanceLink.hidden = !visible;
+
+const safe = escapeRosterText;
+const send = (path,body,method='POST') => apiRequest(path,{method,body:JSON.stringify(body)});
+let dirtyAttendance={},tasks=[],adminData=null;
+const navigate=go;
+window.go = function(screen) {
+  if (!state.isAdmin && !(state.isStudent && (screen==='student-task' || (screen==='tests' && state.assignedQuiz)))) return;
+  if (screen==='student-task') state.assignedQuiz=null;
+  navigate(screen);
 };
-
-const showLearnerLinks = (visible, role = '') => {
-  document.querySelectorAll('#nav button').forEach(button => {
-    if (button.dataset.screen === 'attendance') return;
-    if (button.id === 'studentTaskNav') button.hidden = role !== 'student';
-    else button.hidden = !visible;
-  });
+function lockScreen(message='Use the email registered with your college.') {
+  stopChallenge(); stopListeningAudio(); recognition?.abort();
+  state.isAdmin=state.isStudent=false;selectedAttendanceDate='';state.attempts.beginner=0;challengeId=null;
+  $('.app').hidden=$('.app').inert=true;
+  $('#launchGate').classList.remove('hidden');
+  $('#entryHint').textContent=message;
+  currentRoster=[];studentProfile=null;adminData=null;tasks=[];dirtyAttendance={};
+  Object.assign(state,{sessions:[],attendance:{},assignedQuiz:null,previewKey:null});
+  for (const id of ['rosterBody','studentTaskList','workList','studentIdentity','adminSchedulePreview','quizContent']) $('#'+id).replaceChildren();
+  for(const el of $$('.app textarea,.app input'))el.value='';
+  for(const id of ['provisionStatus','importStatus','studentIdentity','learnerProgress','adminStatus','welcomeClass','homeClass','classNotice','learnerSchedule','todayTopic'])$('#'+id).textContent='';
+}
+function updateRoleUI(){
+  const admin=state.isAdmin;
+  if(!admin&&!state.isStudent)return lockScreen();
+  $('.app').classList.toggle('student-view',!admin);
+  for(const b of $$('[data-screen]')) b.hidden=admin?b.id==='studentTaskNav':b.id!=='studentTaskNav';
+  $('#studentLoginBtn').hidden=admin;$('#adminLoginBtn').hidden=!admin;
+  $('#studentLoginBtn').textContent='Sign out';$('#adminLoginBtn').textContent='Sign out';
+  $('.avatar').textContent=admin?'AD':studentProfile.name.slice(0,2).toUpperCase();
+  $('#accent').value=state.accent;
+  $('#launchGate').classList.add('hidden');
+  $('.app').inert=$('.app').hidden=false;
+  $('#returnTasks').hidden=admin;
+  $('#provision').hidden=!admin||!adminData?.canProvision;
+  $('.brand small').textContent=state.college+' · '+state.className;
+}
+async function signOut() {
+  lockScreen('Signing out…');
+  try { await send('/api/auth/logout',{}); location.replace('/'); }
+  catch { $('#entryHint').textContent='Sign-out could not be confirmed. Reconnect and retry before leaving this computer.';$('#retryLogout').hidden=false; }
+}
+$('#studentLoginBtn').onclick=$('#adminLoginBtn').onclick=$('#retryLogout').onclick=signOut;
+function describeLesson(){
+  const [unit,number]=$('#topicSelectAdmin').value.split('-');
+  const title=scheduleModules.find(m=>m.id===unit)?.lessons[Number(number)];
+  return {unit:unit==='MNC'?'MNC Foundations':'Unit '+unit,title};
+}
+const examples={
+ 'Unit I':['The test bench will be offline on Thursday from ten until noon. Priya will move the morning checks to Lab Two. Bring your checklist and send your findings to the project lead by four.','Listen for the change, the time and the person responsible. Summarise what your team should do.'],
+ 'Unit II':['The pilot reduced average response time from eight hours to five. The number of unresolved cases doubled after the rollout. Before expanding the pilot, the team will review ten open cases.','Summarise the trade-off in your own words. Include a figure and the next action.'],
+ 'Unit III':['Your engineering team completed a safety review. A faulty sensor delayed the final demonstration. The replacement will arrive on Wednesday. The client needs a revised timeline.','Write a professional update for the intended reader. Include the delay, the next step and a deadline.'],
+ 'Unit IV':['Your team works across two time zones. A colleague missed a meeting because the invitation did not specify a time zone. The team needs to agree on a new time.','Explain what went wrong and write a respectful response that prevents it from happening again.'],
+ 'Unit V':['You have one minute to speak to visiting engineers about a project you worked on. Describe your role, a challenge and the outcome.','Speak aloud, then submit your transcript or main points. Give one specific example.'],
+ 'MNC Foundations':['Our company designs software in Chennai, tests it in Singapore and supports customers in London. Today the teams must agree on a release plan and a deadline.','Explain how the topic applies to this company. Write two sentences you could use in a team meeting.']
 };
-
-const navigate = go;
-window.go = ((originalGo) => function(screen) {
-  if ((screen === 'admin' || screen === 'attendance') && !state.isAdmin) {
-    toast('This area is available to the three administrators only.');
-    return;
-  }
-  if (!state.isAdmin && !state.isStudent) {
-    toast('Sign in with your student email or administrator account to continue.');
-    return;
-  }
-  if (screen === 'student-task' && !state.isStudent) {
-    toast('Today’s task is available to signed-in students.');
-    return;
-  }
-  return originalGo(screen);
-})(go);
-
-window.renderRoster = function() {
-  const body = document.querySelector('#rosterBody');
-  if (!body) return;
-  if (!state.isAdmin) {
-    body.innerHTML = '<tr><td colspan="4">Attendance is managed by the course administrators.</td></tr>';
-    return;
-  }
-  body.innerHTML = currentRoster.map(student => {
-    const status = state.attendance[student.registerNumber] || 'Not marked';
-    return `<tr><td><b>${escapeRosterText(student.registerNumber)}</b><div>${escapeRosterText(student.name)}</div></td><td><div class="roster-email-editor"><input type="email" aria-label="${escapeRosterText(student.name)} student email" placeholder="student@college.edu" value="${escapeRosterText(student.email || '')}" data-student-email="${escapeRosterText(student.registerNumber)}"><button data-save-student-email="${escapeRosterText(student.registerNumber)}">Save email</button></div></td><td>${escapeRosterText(state.className)}</td><td><div class="toggle-group"><button class="${status === 'Present' ? 'chosen-present' : ''}" data-register="${escapeRosterText(student.registerNumber)}" data-status="Present">Present</button><button class="${status === 'Absent' ? 'chosen-absent' : ''}" data-register="${escapeRosterText(student.registerNumber)}" data-status="Absent">Absent</button></div><small>${status === 'Not marked' ? 'Not marked yet' : `Marked ${status.toLowerCase()}`}</small></td></tr>`;
-  }).join('');
-  document.querySelectorAll('#rosterBody button[data-register]').forEach(button => {
-    button.onclick = async () => {
-      const registerNumber = button.dataset.register;
-      const student = currentRoster.find(item => item.registerNumber === registerNumber);
-      const previous = state.attendance[registerNumber] || 'Not marked';
-      state.attendance[registerNumber] = button.dataset.status;
-      renderRoster();
-      try {
-        await apiRequest('/api/admin/attendance', { method: 'PUT', body: JSON.stringify({ date: selectedAttendanceDate, attendance: { [registerNumber]: state.attendance[registerNumber] } }) });
-        toast(`${student?.name || registerNumber} marked ${state.attendance[registerNumber].toLowerCase()}.`);
-      } catch (error) {
-        state.attendance[registerNumber] = previous;
-        renderRoster();
-        toast(error.message);
-      }
-    };
-  });
-  document.querySelectorAll('#rosterBody button[data-save-student-email]').forEach(button => {
-    button.onclick = async () => {
-      const registerNumber = button.dataset.saveStudentEmail;
-      const input = document.querySelector(`[data-student-email="${registerNumber}"]`);
-      button.disabled = true;
-      try {
-        await apiRequest('/api/admin/students', { method: 'PATCH', body: JSON.stringify({ registerNumber, email: input?.value || '' }) });
-        await loadAdminState();
-        toast('Student login email saved. Create a matching Auth user before the student signs in.');
-      } catch (error) {
-        button.disabled = false;
-        toast(error.message);
-      }
-    };
-  });
+function prefillLesson() {
+ const {unit,title}=describeLesson();
+ const assessment=$('#assignmentKind').value;
+ const [sample,question]=examples[unit]||examples['MNC Foundations'];
+ $('#lessonMaterial').value=assessment?'':sample;
+ $('#lessonPrompt').value=assessment==='briefing'?'List the action items, people responsible and deadlines from the briefing.':assessment?'Answer all ten questions. Each correct answer earns one mark.':'Focus on “'+title+'”. '+question;
+ for (const id of ['lessonMaterial','lessonPrompt']) $('#'+id).closest('.field').hidden=!!assessment && !(assessment==='briefing' && id==='lessonPrompt');
+}
+$('#topicSelectAdmin').onchange=$('#assignmentKind').onchange=prefillLesson;
+function recordSummary(){
+ const marks=Object.values(state.attendance),present=marks.filter(s=>s==='Present').length,absent=marks.filter(s=>s==='Absent').length;
+ $('#recordSummary').innerHTML=[present+' present',absent+' absent',(currentRoster.length-present-absent)+' unmarked'].map(t=>'<span>'+t+'</span>').join('');
+ $('#homeAttendance').textContent=present+' / '+currentRoster.length+' present';
+ $('#attendanceFor').textContent=selectedAttendanceDate;
+ $('#saveAttendance').disabled=!Object.keys(dirtyAttendance).length;
+ $('#saveAttendance').textContent=Object.keys(dirtyAttendance).length?'Save changes ('+Object.keys(dirtyAttendance).length+')':'No unsaved marks';
+}
+function filterStudents(){
+ const filter=$('#filterRoster').value.trim().toLowerCase();
+ for(const tr of $$('#rosterBody tr'))tr.hidden=!tr.cells[0].textContent.toLowerCase().includes(filter);
+}
+$('#filterRoster').oninput=filterStudents;
+function renderRoster(){
+ if(!state.isAdmin)return;
+ $('#rosterBody').innerHTML=currentRoster.map(s=>{
+  const reg=safe(s.registerNumber),status=state.attendance[s.registerNumber];
+  return '<tr><td><b>'+reg+'</b><div>'+safe(s.name)+'</div></td><td><div class="roster-email-editor"><input type="email" aria-label="Login email for '+reg+'" placeholder="College email" value="'+safe(s.email)+'"><button data-link="'+reg+'">Save email</button></div></td><td>'+safe(state.className)+'</td><td><div class="toggle-group">'+['Present','Absent'].map(label=>'<button data-register="'+reg+'" aria-pressed="'+(label===status)+'" class="'+(status===label?'chosen-'+label.toLowerCase():'')+'">'+label+'</button>').join('')+'</div></td></tr>';
+ }).join('') || '<tr><td colspan="4">Add your first learners above to begin taking attendance.</td></tr>';
+ filterStudents();recordSummary();
+}
+$('#rosterBody').onclick=async event=>{
+ const b=event.target.closest('button');
+ if(!b)return;
+ const reg=b.dataset.register;
+ if(reg){
+  state.attendance[reg]=b.textContent;
+  if(adminData.attendance[reg]===b.textContent)delete dirtyAttendance[reg];else dirtyAttendance[reg]=b.textContent;
+  for(const x of b.parentElement.children){x.className=x===b?'chosen-'+x.textContent.toLowerCase():'';x.setAttribute('aria-pressed',x===b);}
+  recordSummary();return;
+ }
+ const row=currentRoster.find(s=>s.registerNumber===b.dataset.link),input=b.previousElementSibling;
+ if(!row||!input.reportValidity())return;
+ const email=input.value.trim().toLowerCase();
+ if(row.email===email)return;
+ if(!confirm('Link '+row.name+' ('+row.registerNumber+') to '+(email||'no email')+'? Changing the email changes who can access this student record.'))return;
+ b.disabled=input.disabled=true;
+ try{await send('/api/admin/students',{registerNumber:row.registerNumber,email},'PATCH');row.email=email;renderMetrics();toast('Roster updated. Sign-in requires a verified account.');}
+ catch(error){toast(error.message)}finally{b.disabled=input.disabled=false}
 };
+function renderMetrics(){
+ const linked=currentRoster.filter(s=>s.email).length,percent=Math.round(100*linked/(currentRoster.length||1));
+ $('#progressNum').textContent=percent;$('#progressBar').style.width=percent+'%';
+ $('#linkedTotal').textContent=linked+' of '+currentRoster.length+' learners';
+ $('#lessonTotal').textContent=state.sessions.filter(s=>s.published).length+' published';
+ $('#workCount').textContent='Submitted work · '+adminData.submissions.length;
+ $('#workList').innerHTML=adminData.submissions.map(r=>{
+  const student=currentRoster.find(s=>s.id===r.studentId),lesson=state.sessions.find(s=>s.id===r.lessonId);
+  const result=r.score===null?r.response:r.score+'/10 · Attempt '+r.attempts;
+  return '<div class="work-row"><b>'+safe(student?.name||'Inactive student')+' · '+safe(student?.registerNumber||'')+'</b> — '+safe(lesson?.title||'Lesson')+'<br>'+safe(result)+'</div>';
+ }).join('')||'<p>No work submitted on this date.</p>';
+}
+async function loadAdminState(date=selectedAttendanceDate){
+ const data=await apiRequest('/api/admin/state'+(date?'?date='+encodeURIComponent(date):''));
+ const sameDay=selectedAttendanceDate===data.attendanceDate;
+ adminData=data;studentProfile=null;
+ if(!sameDay)dirtyAttendance={};
+ Object.assign(state,data.settings,{sessions:data.sessions,attendance:{...data.attendance,...dirtyAttendance},isAdmin:true,isStudent:false,previewKey:data.previewKey});
+ currentRoster=data.roster;selectedAttendanceDate=data.attendanceDate;
+ $('#recordDate').value=$('#attendanceDate').textContent=selectedAttendanceDate;
+ $('#recordDate').max=data.today;
+ updateAdmin();updateRoleUI();renderRoster();renderMetrics();
+ $('#adminStatus').textContent=state.college+' · '+state.className;
+ $('#pauseCourse').hidden=!state.courseStarted;
+ $('#practiceLevel').textContent=state.level+' practice';
+ for(const button of $$('#levelSwitch button'))button.classList.toggle('active',button.dataset.level===state.level);
+ if(!$('#lessonPrompt').value)prefillLesson();
+}
+$('#adminSchedulePreview').addEventListener('click',async e=>{
+ const id=e.target.dataset.removeSession;
+ if(!id||!confirm('Remove this lesson? Lessons with submitted work will be kept.'))return;
+ try{await apiRequest('/api/admin/lessons?id='+encodeURIComponent(id),{method:'DELETE'});await loadAdminState();toast('Lesson removed.')}catch(error){toast(error.message)}
+});
 
-const originalAdminScheduleRenderer = renderAdminSchedule;
-window.renderAdminSchedule = function() {
-  originalAdminScheduleRenderer();
-  document.querySelectorAll('[data-remove-session]').forEach(button => {
-    button.onclick = async () => {
-      try {
-        await apiRequest(`/api/admin/lessons?id=${encodeURIComponent(button.dataset.removeSession)}`, { method: 'DELETE' });
-        await loadAdminState();
-        toast('Lesson removed from the schedule.');
-      } catch (error) { toast(error.message); }
-    };
-  });
+async function perform(button,action){
+ if(button.disabled)return;
+ button.disabled=true;
+ try{await action()}catch(error){toast(error.message)}finally{button.disabled=false}
+}
+$('#saveAttendance').onclick=e=>perform(e.currentTarget,async()=>{
+ const attendance={...dirtyAttendance},date=selectedAttendanceDate;
+ await send('/api/admin/attendance',{date,attendance},'PUT');
+ if(selectedAttendanceDate===date){
+  Object.assign(adminData.attendance,attendance);
+  for(const [reg,value] of Object.entries(attendance)){
+   if(state.attendance[reg]===value)delete dirtyAttendance[reg];else dirtyAttendance[reg]=state.attendance[reg];
+  }
+  recordSummary();
+ }
+ toast('Attendance saved for '+date+'.');
+}).finally(recordSummary);
+$('#recordDate').onchange=async e=>{
+ if(Object.keys(dirtyAttendance).length){e.target.value=selectedAttendanceDate;return toast('Save your attendance changes before switching dates.')}
+ try{await loadAdminState(e.target.value)}catch(error){e.target.value=selectedAttendanceDate;toast(error.message)}
 };
-
-function applyCourseState(data) {
-  state.className = data.className || 'CSE-D';
-  state.syllabus = data.syllabus || '23ENP101';
-  state.accent = data.accent || 'en-GB';
-  state.level = data.level || 'Beginner';
-  state.courseStarted = Boolean(data.courseStarted);
-  state.startDate = data.startDate || '';
-  state.classTime = data.classTime || '09:00';
-  state.sessions = Array.isArray(data.sessions) ? data.sessions : [];
-  state.attendance = {};
-  state.isAdmin = false;
-  state.isStudent = false;
-  studentProfile = null;
-  currentRoster = [];
-  showAdminLinks(false);
-  showLearnerLinks(false);
-  const ownStatus = document.querySelector('#homeAttendance');
-  if (ownStatus) { ownStatus.textContent = 'Managed by admin'; ownStatus.className = 'status'; }
-  updateAdmin();
-  updateRoleUI();
+$('#reloadRecords').onclick=e=>perform(e.currentTarget,()=>loadAdminState());
+function downloadRecords(template){
+ if(!template && Object.keys(dirtyAttendance).length)return toast('Save attendance before downloading it.');
+ const rows=[template?['registerNumber','name','email']:['registerNumber','name','date','status'],
+ ...currentRoster.map(s=>template?[s.registerNumber,s.name,s.email]:[s.registerNumber,s.name,selectedAttendanceDate,state.attendance[s.registerNumber]])];
+ const csv=rows.map(row=>row.map(cell=>'"'+String(cell).replace(/^\s*[=+\-@\t\r]/,"'$&").replaceAll('"','""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\uFEFF',csv],{type:'text/csv;charset=utf-8'}));
+ a.download=template?'roster-template.csv':'attendance-'+selectedAttendanceDate+'.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 }
-
-async function loadAdminState() {
-  const data = await apiRequest('/api/admin/state');
-  Object.assign(state, data.settings, { sessions: data.sessions || [], attendance: data.attendance || {}, isAdmin: true, isStudent: false });
-  studentProfile = null;
-  const classSelect = document.querySelector('#classSelect');
-  if (classSelect) classSelect.value = state.className;
-  currentRoster = data.roster || [];
-  selectedAttendanceDate = data.attendanceDate || '';
-  const dateLabel = document.querySelector('#attendanceDate');
-  if (dateLabel) dateLabel.textContent = selectedAttendanceDate || 'Today';
-  showAdminLinks(true);
-  showLearnerLinks(true, 'admin');
-  updateAdmin();
-  updateRoleUI();
-}
-
-function taskInstructions(task) {
-  const unit = task.unit.toLowerCase();
-  if (unit.includes('unit i') || unit.includes('listening')) return 'Listen to the lesson, then type the main idea and two details you heard.';
-  if (unit.includes('unit ii') || unit.includes('reading')) return 'Read the lesson carefully, then type a short summary in your own words.';
-  if (unit.includes('unit iii') || unit.includes('writing')) return 'Write a short, clear workplace response related to today’s topic.';
-  if (unit.includes('unit iv') || unit.includes('soft skills')) return 'Describe one useful communication skill and how you would use it at work.';
-  if (unit.includes('unit v') || unit.includes('speaking')) return 'Practise speaking about this topic aloud, then type your main points or transcript.';
-  return 'Review today’s lesson and write a short example of how you would use it in an MNC workplace.';
-}
-
-function renderStudentTasks(data) {
-  const identity = document.querySelector('#studentIdentity');
-  if (identity && data.student) identity.textContent = `${data.student.name} · ${data.student.registerNumber}`;
-  const list = document.querySelector('#studentTaskList');
-  if (!list) return;
-  if (!data.courseStarted) {
-    list.innerHTML = '<div class="activity-card"><h2>Waiting for your administrator</h2><p>The course has not started yet. Your task will appear here after an administrator publishes the schedule.</p></div>';
-    return;
+$('#exportAttendance').onclick=()=>downloadRecords(false);
+$('#rosterTemplate').onclick=()=>downloadRecords(true);
+function parseRoster(text){
+ const lines=text.trim().split(/\r?\n/).filter(line=>line.trim());
+ const learners=[];
+ for(const line of lines){
+  const delimiter=line.includes('\t')?'\t':',';
+  const fields=[''];let quoted=false;
+  for(let i=0;i<line.length;i++){
+   if(line[i]==='"'){
+    if(quoted&&line[i+1]==='"'){fields[fields.length-1]+='"';i++}else quoted=!quoted;
+   } else if(!quoted&&line[i]===delimiter)fields.push('');
+   else fields[fields.length-1]+=line[i];
   }
-  if (!data.tasks?.length) {
-    list.innerHTML = '<div class="activity-card"><h2>No task scheduled for today</h2><p>There is no published lesson for your class today. Check again later.</p></div>';
-    return;
+  const [registerNumber,name,email='']=fields.map(x=>x.trim());
+  if(/^register ?number$/i.test(registerNumber))continue;
+  if(quoted||fields.length>3||!name||!registerNumber)throw new Error('Each row needs a register number and full name. The email can be blank.');
+  learners.push({registerNumber,name,email});
+ }
+ return learners;
+}
+$('#importRoster').onsubmit=e=>{
+ e.preventDefault();const form=e.currentTarget;
+ perform(form.querySelector('button'),async()=>{
+  const learners=parseRoster($('#newLearners').value);
+  if(!learners.length||!confirm('Save '+learners.length+' roster rows to '+state.college+' · '+state.className+'?'))return;
+  const result=await send('/api/admin/students',{learners});
+  form.reset();$('#importStatus').textContent=result.count+' rows saved. A verified account is required for each login.';
+  await loadAdminState();
+ });
+};
+$('#createCollege').onsubmit=e=>{
+ e.preventDefault();const form=e.currentTarget;
+ perform(form.querySelector('button'),async()=>{
+  const college=$('#college').value.trim(),cohort=$('#cohort').value.trim(),administrator=$('#firstAdmin').value.trim();
+  if(!confirm('Appoint '+administrator+' as the administrator of '+college+' · '+cohort+'?'))return;
+  await send('/api/admin/students',{action:'college',college,cohort,administrator});
+  $('#provisionStatus').textContent=college+' · '+cohort+' created. '+administrator+' can sign in with a verified account. Your current workspace stays separate.';
+  form.reset();
+ });
+};
+$('#saveSettings').onclick=e=>perform(e.currentTarget,async()=>{
+ await send('/api/admin/settings',{syllabus:$('#syllabusSelect').value,accent:$('#accentAdmin').value,level:$('#levelAdmin').value},'PUT');
+ await loadAdminState();toast('Class settings saved.');
+});
+$('#addLesson').onclick=e=>perform(e.currentTarget,async()=>{
+ const date=$('#startDate').value,time=$('#classTime').value,kind=$('#assignmentKind').value;
+ const briefing=kind==='briefing',assessment=briefing?'':kind;
+ const material=briefing?'Listen at normal speed. Take notes on the project meeting, team updates and delivery plan. The briefing repeats so that you can check your notes.':assessment?'':$('#lessonMaterial').value.trim(),prompt=assessment?'':$('#lessonPrompt').value.trim();
+ if(!date||!time||(!assessment&&(!material||!prompt)))return toast('Choose a date and time and complete the lesson and instructions.');
+ const selected=describeLesson();
+ if(briefing){selected.unit='Listening challenge';selected.title='Five-minute project briefing'}
+ if(assessment){selected.unit='Assessment';selected.title=$('#assignmentKind').selectedOptions[0].textContent.split(' · ')[0]}
+ await send('/api/admin/lessons',{date,time,assessment,material,prompt,...selected});
+ await loadAdminState();$('#startDate').value=date;$('#classTime').value=time;
+ toast('Draft saved. Publish the schedule to release it at the selected time.');
+});
+function toggleCourse(button,running){
+ perform(button,async()=>{
+  if(!running&&!confirm('Pause access to all lessons in this class? Saved work will be kept.'))return;
+  await send('/api/admin/publish',{running});
+  await loadAdminState();toast(running?'Schedule published. Lessons open at their assigned times.':'Course paused.');
+ });
+}
+$('#startCourse').onclick=e=>toggleCourse(e.currentTarget,true);
+$('#pauseCourse').onclick=e=>toggleCourse(e.currentTarget,false);
+function renderStudentTasks(data){
+ stopChallenge();stopListeningAudio();recognition?.abort();
+ $('#studentIdentity').textContent=data.student.name+' · '+data.student.registerNumber;
+ $('#learnerProgress').textContent=data.today+' IST · '+tasks.filter(t=>t.completed).length+' of '+tasks.length+' submitted · Attendance — '+data.attendance;
+ const list=$('#studentTaskList');
+ if(!tasks.length){
+  list.innerHTML='<div class="activity-card"><h2>'+(data.courseStarted?'No lessons open right now':'Waiting for your administrator')+'</h2><p>Tasks appear here on their scheduled day and time in India. Refresh when your teacher starts the lesson.</p></div>';
+  return;
+ }
+ const drafts=new Map($$('[data-task-response]').map(x=>[x.dataset.taskResponse,x.value]));
+ list.replaceChildren();
+ for(const task of tasks){
+  const article=document.createElement('article');
+  article.className='activity-card task-card'+(task.completed?' completed':'');
+  article.innerHTML='<div class="panel-head"><div><div class="eyebrow">'+safe(task.unit)+' · '+safe(task.time)+' IST</div><h2>'+safe(task.title)+'</h2></div><span class="status">'+(task.completed?'Submitted':'Open')+'</span></div>';
+  list.append(article);
+  const add=(tag,text,cls='')=>{const el=document.createElement(tag);el.className=cls;el.textContent=text;article.append(el);return el};
+  if(task.assessment){
+   const max=task.assessment==='beginner'?3:1;
+   add('p',(task.completed?'Congratulations! Your latest score is '+task.score+'/10. ':'10 questions · 10 marks. ')+'Attempts used — '+task.attempts+' of '+max+'.');
+   if(task.attempts<max)add('button',task.completed?'Try again':'Start test','action').onclick=()=>{
+    state.assignedQuiz=task;go('tests');startQuiz(task.assessment);
+   };
+   continue;
   }
-  list.innerHTML = data.tasks.map(task => `<article class="activity-card task-card ${task.completed ? 'completed' : ''}"><div class="panel-head"><div><div class="eyebrow">${escapeRosterText(task.unit)} · ${escapeRosterText(task.time)}</div><h2>${escapeRosterText(task.title)}</h2></div><span class="status ${task.completed ? 'present' : ''}">${task.completed ? 'Completed' : 'Today’s task'}</span></div><p>${taskInstructions(task)}</p><div class="task-entry"><label for="answer-${task.id}">Your answer</label><textarea class="textarea" id="answer-${task.id}" data-task-response="${task.id}" maxlength="5000" placeholder="Type your response here…" ${task.completed ? 'disabled' : ''}>${escapeRosterText(task.response || '')}</textarea><button class="action" data-complete-task="${task.id}" ${task.completed ? 'disabled' : ''}>${task.completed ? 'Task submitted' : 'Submit today’s task'}</button><div class="feedback">${task.completed ? 'Your completed task is saved to your student record.' : 'Your answer is visible only to you and the course administrators.'}</div></div></article>`).join('');
-  document.querySelectorAll('[data-complete-task]').forEach(button => {
-    button.onclick = async () => {
-      const taskId = button.dataset.completeTask;
-      const answer = document.querySelector(`[data-task-response="${taskId}"]`)?.value.trim() || '';
-      if (!answer) return toast('Write your answer before submitting the task.');
-      button.disabled = true;
-      try {
-        await apiRequest('/api/student', { method: 'POST', body: JSON.stringify({ taskId, response: answer }) });
-        await loadStudentState();
-        toast('Your task has been submitted. Well done!');
-      } catch (error) {
-        button.disabled = false;
-        toast(error.message);
-      }
+  const [sample,instructions]=examples[task.unit]||examples['MNC Foundations'];
+  const text=task.material||sample;
+  const material=add('div',text,'task-material');
+  const controls=add('div','','button-row');
+  if(task.unit==='Listening challenge'){
+   const play=add('button','Start 5-minute challenge','action');
+   const timer=add('span','05:00','timer');controls.append(play,timer);
+   play.onclick=()=>runChallenge(play,timer,task.id);
+  }else{
+  const play=add('button','▶ Listen','action'),stop=add('button','Stop','action secondary');
+  const pace=add('select','','pill-select');pace.setAttribute('aria-label','Playback speed');
+  for(const [name,speed] of [['Slow',.72],['Medium',.9],['Normal',1]])pace.add(new Option(name,speed));
+  const idx=curriculum[0].lessons.indexOf(task.title);
+  pace.selectedIndex=task.unit==='Unit I'&&idx>=0?Math.min(2,idx):['Beginner','Medium','Advanced'].indexOf(state.level);
+  controls.append(play,stop,pace);
+  play.onclick=()=>{
+    stopChallenge();recognition?.abort();
+    const u=speak(text,Number(pace.value));
+    if(!u)return;
+    play.textContent='Playing…';
+    u.onend=u.onerror=()=>{play.textContent='▶ Listen';material.textContent=text};
+    if(state.level==='Beginner')u.onboundary=e=>{
+      if(!e.charLength)return;
+      const word=document.createElement('mark');word.textContent=text.slice(e.charIndex,e.charIndex+e.charLength);
+      material.replaceChildren(text.slice(0,e.charIndex),word,text.slice(e.charIndex+e.charLength));
     };
-  });
-}
-
-async function loadStudentState() {
-  const data = await apiRequest('/api/student');
-  studentProfile = data.student || null;
-  Object.assign(state, {
-    className: 'CSE-D', syllabus: '23ENP101', accent: data.accent || 'en-GB', level: data.level || 'Beginner',
-    courseStarted: Boolean(data.courseStarted), startDate: '', classTime: '09:00', sessions: data.tasks || [],
-    attendance: {}, isAdmin: false, isStudent: true
-  });
-  currentRoster = [];
-  showAdminLinks(false);
-  showLearnerLinks(Boolean(state.courseStarted), 'student');
-  updateAdmin();
-  renderStudentTasks(data);
-  updateRoleUI();
-}
-
-function updateRoleUI() {
-  const gate = document.querySelector('#launchGate');
-  const studentGate = document.querySelector('#studentGateLoginBtn');
-  const adminGate = document.querySelector('#gateLoginBtn');
-  const gateTitle = gate?.querySelector('h1');
-  const gateMessage = gate?.querySelector('p');
-  const studentButton = document.querySelector('#studentLoginBtn');
-  const adminButton = document.querySelector('#adminLoginBtn');
-  if (studentButton) { studentButton.hidden = Boolean(state.isAdmin); studentButton.textContent = state.isStudent ? 'Student sign out' : 'Student login'; }
-  if (adminButton) { adminButton.hidden = Boolean(state.isStudent); adminButton.textContent = state.isAdmin ? 'Admin sign out' : 'Admin login'; }
-  const avatar = document.querySelector('.avatar');
-  if (avatar) avatar.textContent = state.isAdmin ? 'AD' : state.isStudent ? (studentProfile?.name?.slice(0, 2).toUpperCase() || 'ST') : 'ST';
-  if (!gate) return;
-  if (state.isAdmin || (state.isStudent && state.courseStarted)) gate.classList.add('hidden');
-  else gate.classList.remove('hidden');
-  if (state.isStudent && !state.courseStarted) {
-    if (gateTitle) gateTitle.textContent = 'Waiting for today’s lesson.';
-    if (gateMessage) gateMessage.textContent = 'Your student account is ready. Your administrator must publish the course and schedule today’s task.';
-    if (studentGate) studentGate.hidden = true;
-    if (adminGate) adminGate.hidden = true;
-  } else {
-    if (gateTitle) gateTitle.textContent = 'Sign in to ClearSpeak.';
-    if (gateMessage) gateMessage.textContent = 'Students use an email address linked to their roster record. An administrator must publish a lesson before it can be completed.';
-    if (studentGate) studentGate.hidden = Boolean(state.isAdmin || state.isStudent);
-    if (adminGate) adminGate.hidden = Boolean(state.isAdmin || state.isStudent);
+  };
+  stop.onclick=()=>{stopListeningAudio();play.textContent='▶ Listen';material.textContent=text};
   }
+  add('p',task.prompt||instructions);
+  const label=add('label','Your response'),input=add('textarea','','textarea');
+  input.id=label.htmlFor='answer-'+task.id;input.dataset.taskResponse=task.id;
+  input.maxLength=5000;input.value=task.completed?task.response:drafts.get(task.id)||'';
+  input.disabled=task.completed;
+  if(task.completed){add('p','Your work has been saved.','feedback');continue}
+  const actions=add('div','','button-row');
+  const mic=add('button','Speak','action secondary'),check=add('button','Review draft','action secondary'),submit=add('button','Submit response','action');
+  actions.append(mic,check,submit);
+  const feedback=add('p','Only you and your college administrators can read this response.','feedback');
+  feedback.setAttribute('role','status');
+  mic.onclick=()=>{
+   if(mic.dataset.recording){recognition?.stop();return}
+   const Speech=window.SpeechRecognition||window.webkitSpeechRecognition;
+   if(!Speech){feedback.textContent='Speech recognition is unavailable here. Type your response instead.';return}
+   stopChallenge();stopListeningAudio();recognition?.abort();
+   const rec=recognition=new Speech();rec.lang=state.accent;
+   rec.onresult=e=>{input.value=(input.value+' '+e.results[0][0].transcript).trim().slice(0,5000);feedback.textContent='Check your transcript before submitting.'};
+   rec.onerror=()=>{feedback.textContent='Could not hear your response. Check microphone access or type it.'};
+   rec.onend=()=>{delete mic.dataset.recording;mic.textContent='Speak';submit.disabled=false};
+   try{rec.start();mic.dataset.recording='true';mic.textContent='Stop recording';submit.disabled=true;feedback.textContent='Listening…'}catch{rec.onend();rec.onerror()}
+  };
+  check.onclick=()=>{
+   const reply=input.value.trim(),tips=[];
+   if(reply.split(/\s+/).length<8)tips.push('Add a complete sentence with a specific detail.');
+   if(!/^[A-Z]/.test(reply))tips.push('Start with a capital letter.');
+   if(!/[.!?]$/.test(reply))tips.push('Check the final punctuation.');
+   if(!/\b(because|by|before|after|so|will|next|then)\b|\d/i.test(reply))tips.push('Include a reason, deadline or next step.');
+   feedback.textContent=tips.join(' ')||'Your draft has a clear structure. Read it aloud and check that it answers the prompt.';
+  };
+  submit.onclick=()=>perform(submit,async()=>{
+    const response=input.value.trim();if(!response)return toast('Speak or type your answer first.');
+    await send('/api/student',{taskId:task.id,response});await loadStudentState();toast('Response saved. Well done!');
+  });
+ }
 }
-
-async function loadPublicState() {
-  applyCourseState(await apiRequest('/api/course'));
+async function finishAssignedQuiz(){
+ const task=state.assignedQuiz;
+ if(!task||state.answers.includes(null))return;
+ const button=$('#quizSubmit');
+ await perform(button,async()=>{
+  const result=await send('/api/student',{taskId:task.id,response:state.answers.join(','),previousAttempts:task.attempts});
+  button.style.display='none';$('#quizProgress').style.width='100%';$('#quizCounter').textContent='Complete';
+  $('#quizContent').innerHTML='<h2>Congratulations!</h2><p>'+Number(result.score)+' / 10 marks · Attempt '+Number(result.attempts)+'</p><q>Every clear sentence is a step towards confident communication.</q>';
+  await loadStudentState();
+ });
 }
-
-async function restoreBackendSession() {
-  try {
-    const session = await apiRequest('/api/auth/session');
-    if (session.authenticated && session.role === 'admin') await loadAdminState();
-    else if (session.authenticated && session.role === 'student') await loadStudentState();
-    else { await loadPublicState(); showLearnerLinks(false); showAdminLinks(false); updateRoleUI(); }
-  } catch (error) {
-    showAdminLinks(false);
-    showLearnerLinks(false);
-    updateRoleUI();
-    toast(`${error.message} Start this app through the Vercel preview or run npm start.`);
-  }
+$('#returnTasks').onclick=()=>go('student-task');
+async function loadStudentState(){
+ const data=await apiRequest('/api/student');
+ studentProfile=data.student;tasks=data.tasks;
+ Object.assign(state,{className:data.className,college:data.college,syllabus:data.syllabus,accent:data.accent,level:data.level,courseStarted:data.courseStarted,isAdmin:false,isStudent:true});
+ updateRoleUI();renderStudentTasks(data);
 }
-
+$('#refreshTasks').onclick=e=>perform(e.currentTarget,async()=>{recognition?.abort();stopListeningAudio();await loadStudentState()});
 let adminLoginInFlight = false;
 document.querySelector('#loginForm').onsubmit = async event => {
   event.preventDefault();
@@ -335,7 +448,7 @@ function openPasswordResetFromUrl() {
 
   const clearCallbackTokens = () => {
     const cleanUrl = new URL(window.location.href);
-    ['access_token', 'refresh_token', 'expires_in', 'token_type', 'type', 'error', 'error_code', 'error_description']
+    ['auth', 'access_token', 'refresh_token', 'expires_in', 'token_type', 'type', 'error', 'error_code', 'error_description']
       .forEach(key => cleanUrl.searchParams.delete(key));
     cleanUrl.hash = '';
     window.history.replaceState({}, document.title, `${cleanUrl.pathname}${cleanUrl.search}`);
@@ -367,7 +480,7 @@ document.querySelector('#passwordResetForm').onsubmit = async event => {
   event.preventDefault();
   const password = document.querySelector('#newPassword').value;
   const confirmation = document.querySelector('#confirmNewPassword').value;
-  if (password.length < 8) return toast('Choose a password with at least 8 characters.');
+  if (password.length < 12) return toast('Choose a password with at least 12 characters.');
   if (password !== confirmation) return toast('The passwords do not match.');
   const button = document.querySelector('#saveNewPassword');
   button.disabled = true;
@@ -404,7 +517,7 @@ document.querySelector('#studentLoginForm').onsubmit = async event => {
     document.querySelector('#studentLoginModal').classList.remove('open');
     document.querySelector('#studentPassword').value = '';
     await loadStudentState();
-    if (state.courseStarted) go('student-task');
+    go('student-task');
     toast(`Welcome, ${studentProfile?.name || 'student'}.`);
   } catch (error) { toast(error.message); }
   finally {
@@ -420,84 +533,33 @@ document.querySelector('#studentLoginForm').onsubmit = async event => {
 document.querySelector('#studentGateLoginBtn').onclick = () => document.querySelector('#studentLoginModal').classList.add('open');
 document.querySelector('#cancelStudentLogin').onclick = () => document.querySelector('#studentLoginModal').classList.remove('open');
 document.querySelector('#studentLoginModal').onclick = event => { if (event.target.id === 'studentLoginModal') event.currentTarget.classList.remove('open'); };
-document.querySelector('#studentLoginBtn').onclick = async () => {
-  if (!state.isStudent) { document.querySelector('#studentLoginModal').classList.add('open'); return; }
-  try { await apiRequest('/api/auth/logout', { method: 'POST' }); } catch { /* Clear the local role even if logout confirmation fails. */ }
-  state.isStudent = false;
-  studentProfile = null;
-  await loadPublicState().catch(() => applyCourseState({}));
-  showLearnerLinks(false);
-  showAdminLinks(false);
-  updateRoleUI();
-  navigate('home');
-  toast('You have signed out.');
-};
 
-document.querySelector('#adminLoginBtn').onclick = async () => {
-  if (!state.isAdmin) {
-    document.querySelector('#loginModal').classList.add('open');
-    return;
-  }
-  try { await apiRequest('/api/auth/logout', { method: 'POST' }); }
-  catch { /* The local session still gets cleared below. */ }
-  state.isAdmin = false;
-  state.isStudent = false;
-  await loadPublicState().catch(() => {});
-  updateAdmin();
-  showAdminLinks(false);
-  showLearnerLinks(false);
-  updateRoleUI();
-  navigate('home');
-  toast('Signed out of administrator mode.');
-};
-
-document.querySelector('#saveSettings').onclick = async () => {
-  const body = {
-    className: document.querySelector('#classSelect').value,
-    syllabus: document.querySelector('#syllabusSelect').value,
-    accent: document.querySelector('#accentAdmin').value,
-    level: document.querySelector('#levelAdmin').value
-  };
-  try {
-    const result = await apiRequest('/api/admin/settings', { method: 'PUT', body: JSON.stringify(body) });
-    Object.assign(state, result.settings);
-    await loadAdminState();
-    toast('Class and syllabus settings saved.');
-  } catch (error) { toast(error.message); }
-};
-
-document.querySelector('#addLesson').onclick = async () => {
-  const date = document.querySelector('#startDate').value;
-  const time = document.querySelector('#classTime').value;
-  const [moduleId, lessonIndex] = document.querySelector('#topicSelectAdmin').value.split('-');
-  const module = scheduleModules.find(item => item.id === moduleId);
-  const title = module?.lessons[Number(lessonIndex)];
-  if (!date || !time || !title) return toast('Choose a topic, lesson date, and start time.');
-  try {
-    await apiRequest('/api/admin/lessons', { method: 'POST', body: JSON.stringify({ date, time, title, unit: moduleId === 'MNC' ? 'MNC Foundations' : `Unit ${moduleId}` }) });
-    await loadAdminState();
-    toast(`${title} added to the schedule.`);
-  } catch (error) { toast(error.message); }
-};
-
-document.querySelector('#startCourse').onclick = async () => {
-  try {
-    await apiRequest('/api/admin/publish', { method: 'POST', body: '{}' });
-    await loadAdminState();
-    go('home');
-    toast('Schedule published. Learner access is now open.');
-  } catch (error) { toast(error.message); }
-};
-
-document.querySelector('#saveAttendance').onclick = async () => {
-  const attendance = Object.fromEntries(Object.entries(state.attendance).filter(([, status]) => ['Present', 'Absent'].includes(status)));
-  try {
-    await apiRequest('/api/admin/attendance', { method: 'PUT', body: JSON.stringify({ date: selectedAttendanceDate, attendance }) });
-    await loadAdminState();
-    toast('Attendance saved to the course database.');
-  } catch (error) { toast(error.message); }
-};
-
+$('#cancelReset').onclick=()=>{recoveryAccessToken='';$('#passwordResetForm').reset();$('#passwordResetModal').classList.remove('open')};
+const dialogs=$$('.modal-backdrop');
+for(const el of dialogs){
+ el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label',el.querySelector('h2').textContent);
+}
+const dialogObserver=new MutationObserver(()=>{
+ const active=dialogs.find(el=>el.classList.contains('open'));
+ $('#launchGate').inert=!!active;
+ $('.app').inert=!!active||$('.app').hidden;
+ if(active)active.querySelector('input')?.focus();
+});
+for(const dialog of dialogs) dialogObserver.observe(dialog,{attributes:true,attributeFilter:['class']});
+document.addEventListener('keydown',event=>{
+ if(event.key==='Escape')dialogs.find(el=>el.classList.contains('open'))?.querySelector('[id^=cancel]')?.click();
+});
+async function restoreBackendSession(){
+ const buttons=[$('#studentGateLoginBtn'),$('#gateLoginBtn')];
+ buttons.forEach(b=>b.disabled=true);
+ try{
+  const session=await apiRequest('/api/auth/session');
+  if(session.authenticated&&session.role==='admin'){await loadAdminState();go('home')}
+  else if(session.authenticated&&session.role==='student'){await loadStudentState();go('student-task')}
+ }catch{lockScreen('Could not restore your session. Check your connection and sign in again.')}
+ finally{buttons.forEach(b=>b.disabled=false)}
+}
 openPasswordResetFromUrl();
-restoreBackendSession();
+if(!recoveryAccessToken)restoreBackendSession();
+window.addEventListener('pageshow',e=>{if(e.persisted)location.reload()});
 

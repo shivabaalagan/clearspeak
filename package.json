@@ -1,13 +1,15 @@
 {
   "name": "clearspeak-english-tutor",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.1.0",
   "type": "module",
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "start": "node dev-server.js"
+    "start": "node dev-server.js",
+    "test": "node --test tests/classroom.test.js tests/controller.test.js",
+    "build": "node scripts/validate.js"
   }
 }
 

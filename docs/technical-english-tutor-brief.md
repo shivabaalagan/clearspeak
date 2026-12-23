@@ -36,4 +36,8 @@ Learners should be able to choose listening strategies for formal and informal c
 
 ## Application notes
 
-The administrator planner offers topics from all five official units and MNC foundations. An administrator sets each lesson's date and time, links student emails to roster rows, and publishes the schedule. Students sign in with an email and password, see only today's published tasks, and submit a typed response. Only signed-in addresses on the three-admin allowlist can manage the syllabus, schedule, roster, and attendance. Supabase stores course settings, tasks, submissions, and attendance under row-level security. Student records and the admin allowlist are seeded privately and are excluded from the public repository. The app uses browser speech features and local feedback rules; it does not send learner data to a live AI service.
+The planner covers all five units and a separate MNC foundations section. The three original administrators may create private college workspaces and designate each first administrator. Each class has its own roster, attendance, lesson calendar and results. College administrators decide when to publish or pause the course and which topics and assessments to assign.
+
+Students use a verified account linked to their roster email. They can see their attendance and complete today's released tasks by typing or reviewing a speech transcript. Listening supports slow, medium and normal playback, a five-minute briefing and word highlighting on supported browsers. The beginner test has three attempts. Each of the two medium tests has one. Each test has ten questions worth one mark each. The app speaks each question once as it appears and records the latest submission and mark.
+
+Browser speech tools and local feedback rules support practice. ClearSpeak stores submitted text and assessment results. It does not retain audio. See the [operator guide](../README.md) for setup and release checks.

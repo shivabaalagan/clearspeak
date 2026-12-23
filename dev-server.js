@@ -21,14 +21,16 @@ const apiRoutes = new Map([
   ['/api/student', './api/student.js']
 ]);
 const staticFiles = new Map([
+  ...['tutor.js','tutor.css','workspace.css'].map(file=>['/'+file,[file,file.endsWith('.css')?'text/css; charset=utf-8':'text/javascript; charset=utf-8']]),
   ['/', ['index.html', 'text/html; charset=utf-8']],
   ['/index.html', ['index.html', 'text/html; charset=utf-8']],
   ['/privacy.html', ['privacy.html', 'text/html; charset=utf-8']],
   ['/backend-client.js', ['backend-client.js', 'text/javascript; charset=utf-8']]
 ]);
 
+const securityHeaders = JSON.parse(await readFile(join(root,'vercel.json'),'utf8')).headers.flatMap(rule=>rule.headers);
 const server = createServer(async (req, res) => {
-  res.setHeader('X-Content-Type-Options', 'nosniff');
+  for (const item of securityHeaders) res.setHeader(item.key,item.value);
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Permissions-Policy', 'microphone=(self), camera=(), geolocation=()');
   const url = new URL(req.url || '/', 'http://localhost');
@@ -66,4 +68,4 @@ const server = createServer(async (req, res) => {
   }
 });
 
-server.listen(port, () => console.log(`ClearSpeak is running at http://localhost:${port}`));
+server.listen(port, process.env.HOST || '127.0.0.1', () => console.log(`ClearSpeak is running at http://localhost:${port}`));

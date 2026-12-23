@@ -4,4 +4,5 @@
 node_modules/
 supabase/.temp/
 private-data/
+public/
 

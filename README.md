@@ -1,55 +1,48 @@
-# ClearSpeak — Technical English Tutor
+# ClearSpeak English lab
 
-A responsive Technical English tutor for professional communication and multinational-company workplace scenarios. It uses a royal-violet and pastel-lavender glassmorphism design, with a Node API layer backed by Supabase.
+ClearSpeak is a private 23ENP101 Professional Communication classroom for colleges. It uses a Node.js backend, Supabase Auth and PostgreSQL row-level security. Browser speech synthesis, optional speech recognition and rule-based draft feedback support workplace English practice. This version has no hosted generative AI integration.
 
-## Run locally
+## Run and test
 
-Install Node.js 20 or later, copy `.env.example` to `.env.local`, fill in the Supabase values, then run:
+Use Node.js 22 or 24. There are no third-party runtime packages.
 
-```sh
-node dev-server.js
+1. Copy `.env.example` to `.env.local` in a private development copy. Supply `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and a long random server-only `CLEAR_SPEAK_SESSION_SECRET`. Use an isolated Supabase test project. Never commit credentials, exported data or rosters.
+2. Run `node scripts/validate.js` to check markup and scripts and copy the six public assets to `public/`. Run `node --test tests/classroom.test.js tests/controller.test.js` to exercise the handlers with simulated Supabase responses. The 70-session check uses no real credentials, database or network.
+3. Run `node dev-server.js` from this directory and open http://localhost:3000. Opening index.html directly cannot run the API. The local server binds to loopback by default.
+4. For Vercel, use the repository root and the build settings in vercel.json. Set the same three variables per environment. Set `APP_URL` to the canonical HTTPS origin for your deployment. Configure Supabase's Site URL and recovery redirect for that origin including `/?auth=recovery`. Use a separate test project for previews. Keep the server secret stable across instances.
+5. For another Node host, run the same build and start command, set `NODE_ENV=production`, `HOST` and `PORT`, terminate HTTPS at a trusted reverse proxy and apply connection limits and monitoring. Never serve the repository root through a file server. Use a host whose terms allow the intended use.
+
+## Database installation
+
+For a **new empty database** apply the SQL in supabase/migrations in order. For an existing database, compare migration contents and the hosted history first. Early local filenames can have different timestamps from the hosted versions. Never rerun the initial migrations on the existing classroom.
+
+The first course is created by the initial schema. In a new installation, the operator can privately seed the three approved addresses against that course before any further workspace exists. Replace the placeholders first. Do not store a populated copy in Git.
+
+```sql
+insert into public.admin_allowlist(email,workspace_id,can_provision)
+select lower(a.address), c.workspace_id, true
+from public.course_settings c
+cross join (values ('first@example.invalid'), ('second@example.invalid'), ('third@example.invalid')) a(address)
+where (select count(*) from public.course_settings)=1;
 ```
 
-Open `http://localhost:3000`. The app uses browser speech features where supported; Google Fonts load when internet access is available, with system-font fallbacks.
+Each user also needs a confirmed Supabase Auth account for the same email. Configure and test invitation and reset delivery with an approved sender. The app never needs a service-role key. Only operators with direct database access can change the three platform roles. The application never grants platform access to new college admins.
 
-## Supabase and Vercel setup
+## Open a classroom
 
-1. Create a Supabase project and run every migration in `supabase/migrations/`, in date order.
-2. Run the private file `private-data/seed-private.sql` in that SQL Editor to add the three authorized administrators and the CSE-D roster (register numbers CS209–CS266). This file is local and git-ignored; it is not part of the public repository.
-3. Create all three allowlisted admin Auth users from Supabase Dashboard → Authentication → Users. Do not enable public account creation in the tutor app.
-4. Set `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` in `.env.local`. The backend checks admin access through the signed-in user's JWT and Supabase row-level security. For local session caching, set a random `CLEAR_SPEAK_SESSION_SECRET` in `.env.local`; keep it server-only and out of Git.
-5. For Vercel, import the GitHub repository and set the same two Supabase environment variables plus a unique, sensitive `CLEAR_SPEAK_SESSION_SECRET` in the project settings. Redeploy after setting them.
-6. Set `APP_URL` to the deployed ClearSpeak URL in Vercel (defaults to `https://clearspeak-phi.vercel.app`) and add it, plus `http://localhost:3000/**` for local development, to Supabase Authentication → URL Configuration → Redirect URLs. Recovery links return to ClearSpeak so users can set a new password.
+1. A platform admin signs in and opens **Class & syllabus → Create a college workspace**. Enter the institution, class and its first administrator's unique email. Verify the details before confirming. This reserves the email and leaves your own class selected. It sends no mail and grants no access to the other college's records.
+2. An authorised Supabase operator uses **Authentication → Users** to invite the appointed administrator if no verified account exists yet. Test the link on the intended HTTPS origin. Use an approved SMTP provider for external recipients. Do not give college admins console access. There is one class per workspace and one workspace per account.
+3. The college admin signs in and opens **Attendance → Add learners or link emails in bulk**. Download the existing CSV, fill in verified addresses and paste the rows from a spreadsheet. The columns are registerNumber, name and email. Names must match for existing register numbers. Imports are atomic and support up to 250 rows at a time. Use Save email on one row to correct an address or clear it to remove sign-in access. Verify who owns the new address first.
+4. The operator provisions the matching Auth accounts. Linking an address alone does not create an Auth account. Keep public sign-up disabled. Verify a learner can sign in, and check recovery delivery before the lab session. Avoid sending a full class of invitations at once without checking mail quotas.
+5. In **Class & syllabus** choose the accent and level and save. Choose a topic or test, date and time in India. Review the example text and edit the instructions for your lesson. Use **Add topic to schedule**, check the drafts, then **Publish schedule & start course**. Subsequent changes require **Publish schedule updates**. Publishing releases all drafts at their scheduled times. Pause the course to close access while preserving work.
+6. Learners sign in separately and refresh their tasks. The database checks the active course, the calendar day in Asia/Kolkata, release time, publication and membership for each task. A response can be submitted once. The beginner quiz allows three submissions, each medium quiz one. The latest score is retained. Use these as practice assessments, since their fixed question banks are part of the project.
+7. Under **Attendance**, select a date and mark Present or Absent. Save changes before changing dates or exporting. Review submissions for the selected day. Sign out on shared computers and remove any downloaded class files in accordance with college policy.
 
-Only the three allowlisted accounts can manage settings, lessons, publishing, student email links, and attendance.
+## Release checks
 
-Administrators and students can start password recovery from their sign-in forms. Supabase sends the recovery link to the account email; the app accepts a new password only through the short-lived recovery token.
-
-## Privacy and password security
-
-The app's [Privacy Policy](privacy.html) describes the account, roster, attendance, task, and browser speech data used by ClearSpeak. The college should confirm its official privacy contact and record-retention schedule before treating this page as its formal institutional notice.
-
-Passwords are handled by Supabase Auth and are not stored by ClearSpeak. Supabase leaked-password screening requires a Pro plan or above; the connected project is currently on the Free plan, so the setting cannot be enabled without a plan change. See [Supabase password security](https://supabase.com/docs/guides/auth/password-security).
-
-## Class-size readiness
-
-The app uses Vercel serverless API routes and Supabase's REST API with row-level security; it does not open a direct database connection per student. Vercel documents function concurrency far above a 60–70 student class ([function limits](https://vercel.com/docs/functions/limitations)). ClearSpeak verifies Supabase sessions at sign-in and token refresh, then uses a short-lived, HTTP-only server-signed session to avoid an Auth user lookup on every API call. Supabase still rate-limits password sign-ins and token refresh by IP, so a single campus login burst can briefly receive 429 responses ([Auth rate limits](https://supabase.com/docs/guides/auth/rate-limits)); the app retries these with backoff and preserves student sessions. RLS auth-claim policies are optimized to evaluate claims once per statement. For the smoothest start, students should sign in a few minutes before class.
-
-## Student access
-
-An administrator links each student's college email to their roster row in Attendance. The project owner then creates the matching email/password user in Supabase Dashboard → Authentication → Users. Students sign in through **Student login**. The app admits only active roster-linked emails. Students can view the published task(s) scheduled for the current day and submit a typed response; they cannot edit the syllabus, schedule, roster, or attendance. Student submissions are protected by row-level security.
-
-## Included features
-
-- Administrator sign-in, class and syllabus settings, lesson scheduling, and course publishing
-- Present/absent attendance tracking
-- Beginner, Medium, and Advanced practice
-- Listening, speaking, reading, and writing modules
-- British and American English voice selection
-- Topic-paced listening with on-screen Beginner words, playback controls, and a five-minute activity
-- One-question-at-a-time tests and completion feedback
-- Official 23ENP101 Professional Communication syllabus, with MNC scenarios as supplemental practice
-
-The app does not connect to a live AI service; speech and feedback are handled by browser features and local rules.
-
-See [`docs/technical-english-tutor-brief.md`](docs/technical-english-tutor-brief.md) for the course outline and product requirements.
+- Rehearse migrations in a separate test database. Check an anonymous visitor, a learner, a college admin and a platform admin in two colleges. Verify the same register number can be reused by another college without crossing data boundaries. Check paused, future, completed and duplicate submissions.
+- Check the sign-in page, both portals, one password reset and one invitation on the final domain. Test speech playback, microphone consent, denied microphone access and the typing fallback on the actual lab browser.
+- Rehearse the full 70-seat class with separate authorised test accounts in staging. Measure sign-in, task loading, attendance writes and submission latency, HTTP errors and provider rate limits. The offline test does not establish live capacity.
+- Verify backups and practice a restore. Take a backup before schema changes. Retain compatible workspace policies during any rollback. Do not roll back to a build that exposes public lessons.
+- Establish a support contact, retention and deletion procedures, data processing terms, service monitoring and an incident response owner. Review the public privacy notice and commercial hosting terms with each institution.
+- The app screens new passwords during invite and recovery with a padded Pwned Passwords range lookup. Only a five-character digest prefix is sent. Native Auth password protection is a separate setting. Review the security advisors after each release.

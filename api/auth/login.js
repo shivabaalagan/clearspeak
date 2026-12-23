@@ -1,3 +1,4 @@
+import {isCompromised} from '../../lib/passwords.js';
 import { config, json, methodNotAllowed, readJson, setSession, supabaseAuth, supabaseRest, reportError } from '../../lib/runtime.js';
 
 function recoveryRedirect(req) {
@@ -28,8 +29,13 @@ export default async function handler(req, res) {
       const accessToken = String(body.accessToken || '').trim();
       const password = String(body.password || '');
       if (!accessToken) return json(res, 400, { error: 'The recovery link is missing or expired. Request a new one.' });
-      if (password.length < 8 || password.length > 128) return json(res, 400, { error: 'Choose a password between 8 and 128 characters.' });
+      if (password.length < 12 || password.length > 128) return json(res, 400, { error: 'Choose a password between 12 and 128 characters.' });
+      await supabaseAuth('user',{token:accessToken});
+      try {
+        if (await isCompromised(password)) return json(res,400,{error:'This password appears in a known data breach. Choose another password.'});
+      } catch { return json(res,503,{error:'Password screening is temporarily unavailable. Try again in a moment.'}); }
       await supabaseAuth('user', { method: 'PUT', token: accessToken, body: { password } });
+      await supabaseAuth('logout',{method:'POST',token:accessToken}).catch(()=>{});
       return json(res, 200, { updated: true });
     }
 
@@ -41,7 +47,7 @@ export default async function handler(req, res) {
     if (!session.access_token || !session.refresh_token) return json(res, 401, { error: 'Sign-in did not return a valid session.' });
     const allowed = await supabaseRest('admin_allowlist', { query: { select: 'email', email: `eq.${email}`, limit: '1' }, token: session.access_token });
     if (!allowed?.length) {
-      try { await supabaseAuth('logout', { method: 'POST', token: session.access_token }); } catch { /* Reject the session locally either way. */ }
+      try { await supabaseAuth('logout', { method: 'POST', query:{scope:'local'}, token: session.access_token }); } catch { /* Reject the session locally either way. */ }
       return json(res, 403, { error: 'This email is not on the administrator list.' });
     }
     setSession(res, session);
@@ -53,7 +59,7 @@ export default async function handler(req, res) {
         res.setHeader('Retry-After', Number.isFinite(wait) && wait > 0 ? String(Math.min(60, Math.ceil(wait))) : '2');
         return json(res, 429, { error: 'Too many requests. Wait a few minutes before trying again.' });
       }
-      if (error.status === 400 || error.status === 422) return json(res, 400, { error: 'Password recovery could not be started. Check that the app URL is allowed in Supabase Auth settings.' });
+      if (error.status === 400 || error.status === 422) return json(res, 400, { error: 'Contact your college administrator to recover access.' });
       return reportError(res, error, 'Password recovery could not be started.');
     }
     if (action === 'update-password') {
