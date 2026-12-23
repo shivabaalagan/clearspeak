@@ -40,4 +40,4 @@ The planner covers all five units and a separate MNC foundations section. The th
 
 Students use a verified account linked to their roster email. They can see their attendance and complete today's released tasks by typing or reviewing a speech transcript. Listening supports slow, medium and normal playback, a five-minute briefing and word highlighting on supported browsers. The beginner test has three attempts. Each of the two medium tests has one. Each test has ten questions worth one mark each. The app speaks each question once as it appears and records the latest submission and mark.
 
-Browser speech tools and local feedback rules support practice. ClearSpeak stores submitted text and assessment results. It does not retain audio. See the [operator guide](../README.md) for setup and release checks.
+A local T5 grammar model reviews short drafts and speech transcripts on demand. Browser speech tools and quick feedback remain available independently. ClearSpeak stores submitted text and assessment results. It does not retain audio. See the [operator guide](../README.md) for setup and release checks.

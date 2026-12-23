@@ -42,6 +42,7 @@ window.go = function(screen) {
   navigate(screen);
 };
 function lockScreen(message='Use the email registered with your college.') {
+  window.ClearSpeakCoach?.reset();
   stopChallenge(); stopListeningAudio(); recognition?.abort();
   state.isAdmin=state.isStudent=false;selectedAttendanceDate='';state.attempts.beginner=0;challengeId=null;
   $('.app').hidden=$('.app').inert=true;
@@ -270,6 +271,7 @@ function toggleCourse(button,running){
 $('#startCourse').onclick=e=>toggleCourse(e.currentTarget,true);
 $('#pauseCourse').onclick=e=>toggleCourse(e.currentTarget,false);
 function renderStudentTasks(data){
+ window.ClearSpeakCoach?.cancel();
  stopChallenge();stopListeningAudio();recognition?.abort();
  $('#studentIdentity').textContent=data.student.name+' · '+data.student.registerNumber;
  $('#learnerProgress').textContent=data.today+' IST · '+tasks.filter(t=>t.completed).length+' of '+tasks.length+' submitted · Attendance — '+data.attendance;
@@ -332,6 +334,7 @@ function renderStudentTasks(data){
   const actions=add('div','','button-row');
   const mic=add('button','Speak','action secondary'),check=add('button','Review draft','action secondary'),submit=add('button','Submit response','action');
   actions.append(mic,check,submit);
+  window.ClearSpeakCoach?.mount(article,input);
   const feedback=add('p','Only you and your college administrators can read this response.','feedback');
   feedback.setAttribute('role','status');
   mic.onclick=()=>{
@@ -340,7 +343,7 @@ function renderStudentTasks(data){
    if(!Speech){feedback.textContent='Speech recognition is unavailable here. Type your response instead.';return}
    stopChallenge();stopListeningAudio();recognition?.abort();
    const rec=recognition=new Speech();rec.lang=state.accent;
-   rec.onresult=e=>{input.value=(input.value+' '+e.results[0][0].transcript).trim().slice(0,5000);feedback.textContent='Check your transcript before submitting.'};
+   rec.onresult=e=>{input.value=(input.value+' '+e.results[0][0].transcript).trim().slice(0,5000);input.dispatchEvent(new Event('input'));feedback.textContent='Check your transcript before submitting.'};
    rec.onerror=()=>{feedback.textContent='Could not hear your response. Check microphone access or type it.'};
    rec.onend=()=>{delete mic.dataset.recording;mic.textContent='Speak';submit.disabled=false};
    try{rec.start();mic.dataset.recording='true';mic.textContent='Stop recording';submit.disabled=true;feedback.textContent='Listening…'}catch{rec.onend();rec.onerror()}

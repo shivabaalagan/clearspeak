@@ -1,13 +1,13 @@
 # ClearSpeak English lab
 
-ClearSpeak is a private 23ENP101 Professional Communication classroom for colleges. It uses a Node.js backend, Supabase Auth and PostgreSQL row-level security. Browser speech synthesis, optional speech recognition and rule-based draft feedback support workplace English practice. This version has no hosted generative AI integration.
+ClearSpeak is a private 23ENP101 Professional Communication classroom for colleges. It uses a Node.js backend, Supabase Auth and PostgreSQL row-level security. A local T5 language model proposes grammar edits. Browser speech synthesis, optional speech recognition and separate quick feedback support workplace English practice. There is no paid inference API.
 
 ## Run and test
 
-Use Node.js 22 or 24. There are no third-party runtime packages.
+Use Node.js 22 or 24 with npm. The server uses Node built-ins. The AI feature needs the static assets prepared by the build.
 
 1. Copy `.env.example` to `.env.local` in a private development copy. Supply `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY` and a long random server-only `CLEAR_SPEAK_SESSION_SECRET`. Use an isolated Supabase test project. Never commit credentials, exported data or rosters.
-2. Run `node scripts/validate.js` to check markup and scripts and copy the six public assets to `public/`. Run `node --test tests/classroom.test.js tests/controller.test.js` to exercise the handlers with simulated Supabase responses. The 70-session check uses no real credentials, database or network.
+2. Run `npm install --ignore-scripts` and `npm run build` to validate the page and package the AI files in `public/`. Internet access is needed at build time. Run `npm test` to exercise the handlers with simulated Supabase responses. The 70-session check uses no real credentials, database or network.
 3. Run `node dev-server.js` from this directory and open http://localhost:3000. Opening index.html directly cannot run the API. The local server binds to loopback by default.
 4. For Vercel, use the repository root and the build settings in vercel.json. Set the same three variables per environment. Set `APP_URL` to the canonical HTTPS origin for your deployment. Configure Supabase's Site URL and recovery redirect for that origin including `/?auth=recovery`. Use a separate test project for previews. Keep the server secret stable across instances.
 5. For another Node host, run the same build and start command, set `NODE_ENV=production`, `HOST` and `PORT`, terminate HTTPS at a trusted reverse proxy and apply connection limits and monitoring. Never serve the repository root through a file server. Use a host whose terms allow the intended use.
@@ -46,3 +46,13 @@ Each user also needs a confirmed Supabase Auth account for the same email. Confi
 - Verify backups and practice a restore. Take a backup before schema changes. Retain compatible workspace policies during any rollback. Do not roll back to a build that exposes public lessons.
 - Establish a support contact, retention and deletion procedures, data processing terms, service monitoring and an incident response owner. Review the public privacy notice and commercial hosting terms with each institution.
 - The app screens new passwords during invite and recovery with a padded Pwned Passwords range lookup. Only a five-character digest prefix is sent. Native Auth password protection is a separate setting. Review the security advisors after each release.
+
+## On-device grammar coach
+
+In Overview, type a test sentence and select **Review with AI**. The first request downloads about 120 MB of versioned public assets per browser. Do this on a few lab machines at a time before class. Use a modern browser with WebAssembly SIMD and module workers. Network usage and device performance vary. A learner needs an open lesson and an unfinished draft. Tests never expose coaching. A review only suggests a change. No draft is submitted or saved by the model.
+
+This is a specialised text-to-text model for English grammar, not a general chat service. The 500-character limit applies to review only. The teacher controls lessons and the database scores tests. Quick feedback remains available on devices that cannot run AI.
+
+- [Original model](https://huggingface.co/pszemraj/grammar-synthesis-small) and [quantised ONNX weights](https://huggingface.co/Xenova/grammar-synthesis-small) at revision 573e5a3a5a75113ec8e1250ea29233923301deff. The author specifies Apache 2.0 for the model. Training data is not included.
+- Transformers.js 3.8.1 and ONNX Runtime Web run in a dedicated worker. The build packages the licence notices with the assets. Increment the coach-v1 path in the build, worker, local server, policy and host configuration before changing the immutable files.
+- Keep the site under HTTPS. Never add inference keys or send drafts, recordings or personal data to model hosts. Keep the hosting bandwidth limits under review. If the model cannot load, assignments and submission remain usable.

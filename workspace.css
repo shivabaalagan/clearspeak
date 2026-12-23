@@ -187,3 +187,24 @@ body .nav button:focus-visible,body :focus-visible{outline:3px solid var(--royal
  #screen-admin .screen-intro {margin-bottom:14px}
  .app .action,.app .outline-btn {min-height:40px}
 }
+
+.coach-lab{margin:0 0 26px;padding:clamp(16px,3vw,28px);background:linear-gradient(116deg,#FFFFFFE6,#F5F0FCBF);border:1px solid #FFFFFF;box-shadow:0 12px 35px #45266F0D}
+.coach-lab h2{margin:6px 0 0;font:700 clamp(21px,2vw,27px)/1.25 'Playfair Display',serif;color:#45266F}
+.coach-lab label,.coach-note,.coach-status,.coach-result{color:#45266F;font:500 14px/1.55 Manrope,sans-serif}
+.coach-lab label{display:block;margin:14px 0 9px}
+#practiceDraft{min-height:76px;font-size:16px;background:#FFFFFFD9;margin:0}
+.coach-heading,.coach-row{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.coach-heading{justify-content:space-between}
+.coach-badge{padding:6px 12px;color:#45266F;background:#F4E8C966;border:1px solid #D6B56D80;border-radius:30px;font:700 12px Manrope,sans-serif}
+.coach-panel{margin-top:16px}
+.coach-start{display:inline-flex;align-items:center;justify-content:center;min-height:44px;border-radius:14px;border:1px solid #FFFFFF99;background:linear-gradient(120deg,#6D3FC0,#45266F);box-shadow:0 6px 16px #6D3FC026,inset 0 1px #FFFFFF40;color:#fff;padding:10px 16px;font:700 14px Manrope,sans-serif;cursor:pointer}
+.coach-start:hover{box-shadow:0 8px 20px #6D3FC042}
+.coach-start:disabled{opacity:.65;cursor:progress}
+.coach-note{flex:1 1 190px;font-size:12px;max-width:44ch}
+.coach-status:not(:empty){display:block;margin:12px 0 0}
+.coach-status:empty{display:none}
+.coach-result{background:#FFFFFFC9;border-left:3px solid #D6B56D;padding:14px 16px;margin-top:12px;border-radius:5px 16px 16px 5px}
+.coach-example{font-size:16px;white-space:pre-wrap;overflow-wrap:anywhere;margin:8px 0}
+.coach-example mark{color:#45266F;background:#F4E8C9;border-radius:4px;padding:0 2px}
+.coach-link{background:transparent;color:#6D3FC0;font:700 13px Manrope,sans-serif;padding:5px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border:none}
+@media(max-width:480px){.coach-note{flex-basis:100%}.coach-panel{margin-top:12px}}
