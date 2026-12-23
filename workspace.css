@@ -98,7 +98,7 @@ body .nav button:focus-visible,body :focus-visible{outline:3px solid var(--royal
 #planToday {font-weight:700;color:#6D3FC0;flex-shrink:0}
 #adminStatus {overflow-wrap:anywhere}
 #screen-admin .screen-intro {flex-wrap:wrap;gap:10px}
-#screen-admin .screen-intro>div {flex:1 1 360px}
+#screen-admin .screen-intro>div {min-width:0;flex:1 1 auto}
 #screen-home .panel {flex-wrap:wrap}
 #screen-home .panel>div:first-child {min-width:0}
 @media (min-width:981px) and (max-width:1149px){
@@ -122,8 +122,8 @@ body .nav button:focus-visible,body :focus-visible{outline:3px solid var(--royal
  .sidebar>div:nth-of-type(2) {order:3;width:100%}
  .sidebar .side-bottom {display:flex;margin:0 0 0 auto;align-items:center}
  .sidebar .side-bottom a {white-space:nowrap}
- .sidebar #nav {display:flex;gap:6px;flex-wrap:wrap}
- .sidebar .nav button {width:auto;gap:6px;padding:8px 10px;min-height:36px;font-size:13px}
+ .sidebar #nav {display:flex;gap:2px;flex-wrap:wrap;justify-content:space-between}
+ .sidebar .nav button {width:auto;gap:4px;padding:8px 6px;min-height:36px;font-size:12px}
  .sidebar .nav .ico {display:none}
  .topbar {height:60px;top:6px;margin:10px 18px 0;padding:0 18px}
  .main {padding:22px}
@@ -173,4 +173,17 @@ body .nav button:focus-visible,body :focus-visible{outline:3px solid var(--royal
  .main .panel {padding:16px}
  .welcome h2 {font-size:29px}
  .welcome .liquid-art {min-height:125px}
+}
+
+@media (min-width:1150px) and (max-width:1340px){
+ .app .sidebar {gap:10px;padding:13px 20px;justify-content:space-between}
+ .app .sidebar .nav .ico {display:none}
+ .app .sidebar .nav button {padding:9px 7px;font-size:12px}
+ .app .sidebar #nav {gap:1px}
+ .app .sidebar .brand small {max-width:128px}
+}
+@media (max-width:700px){
+ #screen-admin .screen-intro>div {flex:none}
+ #screen-admin .screen-intro {margin-bottom:14px}
+ .app .action,.app .outline-btn {min-height:40px}
 }
