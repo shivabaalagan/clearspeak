@@ -10,6 +10,10 @@ const root='public/coach-v1';
 const runtime='node_modules/@huggingface/transformers';
 const assets=['config.json','generation_config.json','tokenizer.json','tokenizer_config.json',
  'onnx/encoder_model_quantized.onnx','onnx/decoder_model_merged_quantized.onnx'];
+const weights=new Map([
+ ['encoder_model_quantized.onnx','a9f454c3ea9d9e9851ba37b2c682db5feeb27bd5262ebce30dbbd59ade488862'],
+ ['decoder_model_merged_quantized.onnx','8be07aa351fca1375062fd7d04d5caeeab74f77942be937951c36ef83e42eacc']
+]);
 const destination=root+'/'+model;
 mkdirSync(destination+'/onnx',{recursive:true});
 const version=JSON.parse(readFileSync(runtime+'/package.json','utf8')).version;
@@ -24,7 +28,7 @@ async function download(url,path,kind){
    const res=await fetch(url,{signal:AbortSignal.timeout(75000)});
    if(!res.ok)throw Error('HTTP '+res.status);
    const bytes=Buffer.from(await res.arrayBuffer());
-   if(kind==='onnx' && (bytes.length<30e6||bytes.length>70e6||bytes[0]!==8))throw Error('Invalid model asset');
+   if(kind==='onnx' && createHash('sha256').update(bytes).digest('hex')!==weights.get(path.split('/').at(-1)))throw Error('Invalid model asset');
    if(kind==='json')JSON.parse(bytes.toString());
    if(kind==='license'&&bytes.length<800)throw Error('Missing license');
    mkdirSync(dirname(path),{recursive:true});

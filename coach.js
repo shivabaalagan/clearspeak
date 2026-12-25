@@ -13,12 +13,31 @@
   return el;
  };
  const normalize=value=>value.replace(/\s+/g,' ').trim();
+ // Keep the actor, objects, time and modal verbs intact. Prefer missing an edit to
+ // silently replacing a learner's vocabulary. Allow articles and common inflections.
+ const families=['am is are be being been was were','do does did done doing','have has had having',
+  'send sends sent sending','go goes went gone going','write writes wrote written writing',
+  'take takes took taken taking','make makes made making','see sees saw seen seeing',
+  'give gives gave given giving','speak speaks spoke spoken speaking','meet meets met meeting',
+  'come comes came coming','say says said saying','tell tells told telling',
+  'get gets got gotten getting','begin begins began begun beginning','read reads reading',
+  'bring brings brought bringing','leave leaves left leaving','know knows knew known knowing'];
+ const canonical=new Map();
+ for(const group of families)for(const word of group.split(' '))canonical.set(word,group.split(' ')[0]);
+ function sameTerms(a,b){
+  const terms=s=>(s.toLowerCase().match(/[\p{L}\p{N}]+(?:['’][\p{L}]+)?/gu)||[])
+   .filter(w=>!['a','an','the'].includes(w)).map(w=>canonical.get(w)||w);
+  const x=terms(a),y=terms(b);
+  const forms=w=>[w,w.replace(/(?:es|s|ed|ing)$/,''),w.replace(/(?:d|s)$/,''),w.replace(/(?:ies|ied)$/,'y'),w.replace(/ing$/,'e')];
+  return x.length===y.length && x.every((w,i)=>w===y[i]||
+   forms(w).some(base=>base.length>=3&&forms(y[i]).includes(base)));
+ }
  function compare(source,output){
   const left=normalize(source),right=normalize(output);
   const numbers=text=>text.match(/\d+(?:[.:/]\d+)*/g)?.join(' ')||'';
   const negatives=text=>(text.toLowerCase().match(/\b(?:not|never|no|cannot)\b|n['’]t\b/g)||[]).length;
   if(!right||right.length>800||right.length>left.length*2+16||right.length<left.length*.58||
-     numbers(left)!==numbers(right)||negatives(left)!==negatives(right)||/(\b\w+\b)(?:\s+\1){3,}/i.test(right))return 'uncertain';
+     !sameTerms(left,right)||numbers(left)!==numbers(right)||negatives(left)!==negatives(right)||/(\b\w+\b)(?:\s+\1){3,}/i.test(right))return 'uncertain';
   return left===right?'same':'changed';
  }
  function highlight(original,revision){
@@ -48,6 +67,7 @@
  }
  function clearWorker(){
   worker?.terminate();worker=null;ready=false;
+  for(const e of all('.coach-note'))e.textContent=welcome;
   clearTimeout(expiry);
  }
  function finish(message,reset=false){
@@ -79,6 +99,9 @@
    finish('Draft changed. Start a new review.',true);return;
   }
   if(data.type==='error'){fail();return}
+  if(data.type==='retry'){
+   job.status.textContent='The download was interrupted. Retrying automatically…';return;
+  }
   if(data.type==='progress'){
    job.status.textContent='Preparing the language model · '+data.mb+' MB loaded';
    return;
@@ -101,7 +124,7 @@
   job.example.textContent='';
   job.example.append(highlight(job.draft,data.output));
   job.result.hidden=false;
-  job.listen.onclick=()=>{if(job.input.value===job.draft)speak(data.output,.9)};
+  job.listen.onclick=()=>{if(job.input.value===job.draft){stopChallenge();recognition?.abort();speak(data.output,.9)}};
   finish('Compare the highlighted wording. Check names, numbers and meaning before revising your draft.');
  }
  function mount(parent,input){
@@ -135,7 +158,7 @@
    if(!window.Worker||!window.WebAssembly){status.textContent='This browser cannot run the local AI. You can still use quick feedback.';return}
    clearTimeout(expiry);
    box.setAttribute('aria-busy','true');start.disabled=true;cancelButton.hidden=false;
-   const timer=setTimeout(fail,ready?90000:240000);
+   const timer=setTimeout(fail,ready?90000:360000);
    pending={box,input,draft,status,result,example,listen,start,cancel:cancelButton,timer};
    status.textContent='Preparing the language model…';
    try{

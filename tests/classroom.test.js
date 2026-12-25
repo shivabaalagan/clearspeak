@@ -36,13 +36,13 @@ globalThis.fetch=async(target,opt)=>{
  if(path==='students' && account)return ok([account]);
  if(path==='students')return ok(target.searchParams.has('email')&&admin?[]:people);
  if(path==='attendance_entries'){if(method==='POST')attendance=body;return ok(attendance.filter(row=>admin||row.student_id===(account||people[0]).id))}
- if(path==='student_task_submissions')return ok(account?[]:submissions);
+ if(path==='student_task_submissions')return ok(admin?submissions:submissions.filter(row=>row.student_id===(account||people[0]).id));
  if(path==='schedule_entries'){
   if(method==='POST'){const lesson={...body,id:randomUUID()};lessons.push(lesson);return ok([lesson])}
   return ok(lessons.filter(l=>['lesson_time','lesson_date','published'].every(key=>!target.searchParams.has(key)||target.searchParams.get(key)==='eq.'+l[key])));
  }
  if(path==='submit_lesson'){
-  submissions.push({student_id:people[0].id,schedule_entry_id:body.lesson,response:body.answer,completed_at:new Date().toISOString(),attempt_count:1,score:null});return ok({completed:true})
+  submissions.push({student_id:(account||people[0]).id,schedule_entry_id:body.lesson,response:body.answer,completed_at:new Date().toISOString(),attempt_count:1,score:null});return ok({completed:true})
  }
  if(path==='publish_course'){course.course_started=body.running;lessons.forEach(l=>l.published=true);return ok({})}
  return new Response('{"error":"unsupported mock call"}',{status:400})
@@ -108,6 +108,18 @@ test('70 concurrent simulated students keep their own signed sessions',async()=>
   assert.ok(data.tasks.every(task=>!task.completed));
   assert.ok(!data.roster && !data.previewKey);
  });
+ const saved=await Promise.all(sessions.map((s,i)=>call('student',{cookie:s.cookie,method:'POST',body:{
+   taskId:results[i].data.tasks[0].id,response:'My separate answer '+i
+ }})));
+ assert.ok(saved.every(s=>s.status===201));
+ const refreshed=await Promise.all(sessions.map(s=>call('student',{cookie:s.cookie})));
+ refreshed.forEach(({data},i)=>{
+   assert.equal(data.tasks[0].response,'My separate answer '+i);
+   assert.equal(data.tasks[0].completed,true);
+ });
+ const a=await login(teacher.email,true);
+ const review=await call('admin/state',{cookie:a.cookie});
+ assert.equal(new Set(review.data.submissions.filter(x=>x.response.startsWith('My separate answer ')).map(x=>x.studentId)).size,70);
 });
 test('new passwords are checked with a padded range lookup',async()=>{
  const {isCompromised}=await import('../lib/passwords.js');

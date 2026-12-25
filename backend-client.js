@@ -48,11 +48,13 @@ function lockScreen(message='Use the email registered with your college.') {
   $('.app').hidden=$('.app').inert=true;
   $('#launchGate').classList.remove('hidden');
   $('#entryHint').textContent=message;
+  onlyUnlinked=false;$('#unlinkedFilter').setAttribute('aria-pressed','false');
+  $('#unlinkedFilter').textContent='Show missing emails';
   currentRoster=[];studentProfile=null;adminData=null;tasks=[];dirtyAttendance={};
   Object.assign(state,{sessions:[],attendance:{},assignedQuiz:null,previewKey:null});
   for (const id of ['rosterBody','studentTaskList','workList','studentIdentity','adminSchedulePreview','quizContent']) $('#'+id).replaceChildren();
   for(const el of $$('.app textarea,.app input'))el.value='';
-  for(const id of ['provisionStatus','importStatus','studentIdentity','learnerProgress','adminStatus','welcomeClass','homeClass','classNotice','learnerSchedule','todayTopic'])$('#'+id).textContent='';
+  for(const id of ['setupSummary','setupAction','unlinkedTotal','provisionStatus','importStatus','studentIdentity','learnerProgress','adminStatus','welcomeClass','homeClass','classNotice','learnerSchedule','todayTopic'])$('#'+id).textContent='';
 }
 function workspaceLabel(){
  return state.college===state.className?state.className:state.college+' · '+state.className;
@@ -108,9 +110,16 @@ function recordSummary(){
  $('#saveAttendance').disabled=!Object.keys(dirtyAttendance).length;
  $('#saveAttendance').textContent=Object.keys(dirtyAttendance).length?'Save changes ('+Object.keys(dirtyAttendance).length+')':'No unsaved marks';
 }
+let onlyUnlinked=false;
+$('#unlinkedFilter').onclick=e=>{
+ onlyUnlinked=!onlyUnlinked;
+ e.currentTarget.setAttribute('aria-pressed',String(onlyUnlinked));
+ e.currentTarget.textContent=onlyUnlinked?'Show all learners':'Show missing emails';
+ filterStudents();
+};
 function filterStudents(){
  const filter=$('#filterRoster').value.trim().toLowerCase();
- for(const tr of $$('#rosterBody tr'))tr.hidden=!tr.cells[0].textContent.toLowerCase().includes(filter);
+ for(const tr of $$('#rosterBody tr'))tr.hidden=!tr.cells[0].textContent.toLowerCase().includes(filter)||(onlyUnlinked&&Boolean(currentRoster[tr.sectionRowIndex]?.email));
 }
 $('#filterRoster').oninput=filterStudents;
 function renderRoster(){
@@ -137,7 +146,7 @@ $('#rosterBody').onclick=async event=>{
  if(row.email===email)return;
  if(!confirm('Link '+row.name+' ('+row.registerNumber+') to '+(email||'no email')+'? Changing the email changes who can access this student record.'))return;
  b.disabled=input.disabled=true;
- try{await send('/api/admin/students',{registerNumber:row.registerNumber,email},'PATCH');row.email=email;renderMetrics();toast('Roster updated. Sign-in requires a verified account.');}
+ try{await send('/api/admin/students',{registerNumber:row.registerNumber,email},'PATCH');row.email=email;renderMetrics();filterStudents();toast('Roster updated. Sign-in requires a verified account.');}
  catch(error){toast(error.message)}finally{b.disabled=input.disabled=false}
 };
 function renderMetrics(){
@@ -145,6 +154,19 @@ function renderMetrics(){
  $('.stat-number').style.setProperty('--linked',percent+'%');$('#progressNum').textContent=percent;$('#progressBar').style.width=percent+'%';
  $('#linkedTotal').textContent=linked+' of '+currentRoster.length+' learners';
  $('#lessonTotal').textContent=state.sessions.filter(s=>s.published).length+' published';
+ const missing=currentRoster.length-linked;
+ const today=state.sessions.filter(row=>row.date===adminData.today);
+ const scheduled=today.filter(row=>row.published).length;
+ $('#unlinkedTotal').textContent=missing+' of '+currentRoster.length+' missing an email';
+ $('#setupSummary').textContent=linked+' of '+currentRoster.length+' emails linked · '+scheduled+' published for today · '+(today.length-scheduled)+' drafts · Course '+(state.courseStarted?'running':'paused');
+ const steps=[];
+ if(!currentRoster.length)steps.push('Add your class in Attendance.');
+ else if(missing)steps.push('Use Attendance to link the missing college emails.');
+ if(linked)steps.push('Each linked learner also needs a verified Supabase account.');
+ if(!today.length)steps.push('Choose a topic and time in the planner below.');
+ else if(!state.courseStarted||today.length>scheduled)steps.push('Check the draft schedule before publishing.');
+ else steps.push('Lessons open at the scheduled time in India.');
+ $('#setupAction').textContent=steps.join(' ');
  $('#workCount').textContent='Submitted work · '+adminData.submissions.length;
  $('#workList').innerHTML=adminData.submissions.map(r=>{
   const student=currentRoster.find(s=>s.id===r.studentId),lesson=state.sessions.find(s=>s.id===r.lessonId);
@@ -225,6 +247,21 @@ function parseRoster(text){
  }
  return learners;
 }
+$('#rosterFile').onchange=async event=>{
+ const picker=event.currentTarget,file=picker.files[0],admin=adminData;
+ if(!file||!state.isAdmin)return;
+ const box=$('#newLearners');
+ try{
+  if(!/\.(csv|tsv)$/i.test(file.name)||file.size>256*1024)throw new Error('Use a CSV or TSV file up to 256 KB.');
+  const raw=await file.text();
+  if(!state.isAdmin||adminData!==admin||file!==picker.files[0])return;
+  const rows=parseRoster(raw);
+  if(!rows.length||rows.length>250)throw new Error('Choose 1 to 250 rows at a time.');
+  if(box.value.trim()&&!confirm('Replace the rows in the preview with the selected file?')){picker.value='';return}
+  box.value=raw;
+  $('#importStatus').textContent=rows.length+' rows ready to review. Check names and email addresses before saving.';
+ }catch(error){picker.value='';$('#importStatus').textContent=error.message}
+};
 $('#importRoster').onsubmit=e=>{
  e.preventDefault();const form=e.currentTarget;
  perform(form.querySelector('button'),async()=>{

@@ -208,3 +208,12 @@ body .nav button:focus-visible,body :focus-visible{outline:3px solid var(--royal
 .coach-example mark{color:#45266F;background:#F4E8C9;border-radius:4px;padding:0 2px}
 .coach-link{background:transparent;color:#6D3FC0;font:700 13px Manrope,sans-serif;padding:5px 0;text-decoration:underline;text-underline-offset:3px;cursor:pointer;border:none}
 @media(max-width:480px){.coach-note{flex-basis:100%}.coach-panel{margin-top:12px}}
+
+.roster-tools{display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:16px 0 10px}
+.roster-tools span,.ready-card #setupSummary{font:700 14px/1.6 Manrope,sans-serif;color:#45266F}
+.roster-tools [aria-pressed=true]{background:#E9DDFB;padding:7px 12px;border-radius:12px}
+#importRoster #rosterFile{display:block;width:100%;max-width:100%;margin:8px 0}
+#rosterFile::file-selector-button{border:1px solid #DCC8F5;color:#45266F;background:#F5F0FC;padding:10px 14px;border-radius:12px}
+.ready-card{margin-bottom:16px;border-left:3px solid #D6B56D}
+.ready-card p{margin:6px 0 0;overflow-wrap:anywhere}
+.ready-card .coach-heading h2{margin:0}

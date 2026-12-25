@@ -26,11 +26,19 @@ async function start(){
 self.onmessage=async({data})=>{
  try{
   if(data.type==='load'){
-   if(!tutor)await start();
+   for(let attempt=0;!tutor;attempt++){
+    try{await start()}
+    catch(error){
+     if(attempt>=2)throw error;
+     report({type:'retry'});
+     progress.clear();
+     await new Promise(resolve=>setTimeout(resolve,2000*(attempt+1)));
+    }
+   }
    report({type:'ready'});return;
   }
   if(data.type!=='review'||!tutor||typeof data.value!=='string'||data.value.length>500)return;
-  const result=await tutor(data.value,{do_sample:false,num_beams:1,max_new_tokens:Math.min(196,Math.max(30,Math.ceil(data.value.length*.7))),repetition_penalty:1.05});
+  const result=await tutor(data.value,{do_sample:false,num_beams:1,max_new_tokens:Math.min(196,Math.max(30,Math.ceil(data.value.length*.7)))});
   const output=result[0]?.generated_text?.trim();
   if(!output)throw Error('No result');
   report({type:'answer',output});

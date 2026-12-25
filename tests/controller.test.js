@@ -25,6 +25,9 @@ sandbox.window=sandbox;vm.createContext(sandbox);
 for(const file of ['tutor.js','backend-client.js'])vm.runInContext(fs.readFileSync(file,'utf8'),sandbox,{filename:file});
 await vm.runInContext(`(async()=>{
  await loadAdminState();
+ const imported=parseRoster('registerNumber,name,email\\nE001,"Doe, Alex",alex@example.invalid\\nE002\\tSam');
+ if(imported.length!==2||imported[0].name!=='Doe, Alex'||imported[1].email!=='')throw Error('Roster import failed');
+ if(!$('#setupSummary').textContent.includes('emails linked'))throw Error('Missing readiness summary');
  for(const s of ['admin','home','attendance','lessons','practice','listening','reading','tests'])go(s);
  lockScreen();
  await loadStudentState();go('student-task');
